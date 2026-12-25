@@ -1,5 +1,5 @@
 // =========================================================================
-// আপনার Firebase Console থেকে পাওয়া Config কোডটি এখানে বসান:
+// আপনার Firebase Config (personal-website-4a503) আগে থেকেই যুক্ত করা আছে:
 // =========================================================================
 const firebaseConfig = {
   apiKey: "AIzaSyDZrg7S8BuUa37bz2m3EcBTmk9ENANoxhU",
@@ -40,6 +40,15 @@ let appState = {
   calendar: {}
 };
 
+function showToast(msg, isError = false) {
+  const box = document.getElementById('toastBox');
+  const el = document.createElement('div');
+  el.className = 'toast' + (isError ? ' error' : '');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+
 function getTodayStr() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -58,7 +67,6 @@ function setSyncStatus(text, color = '#4ade80') {
   }
 }
 
-// Save state either to Firestore or LocalStorage
 let noteSaveTimer = null;
 async function saveState() {
   localStorage.setItem('hub_cloud_cache', JSON.stringify(appState));
@@ -72,10 +80,11 @@ async function saveState() {
       ...appState,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
-    setSyncStatus('☁️ অনলাইনে সেভ হয়েছে', '#4ade80');
+    setSyncStatus('☁️ অনলাইনে সেভ', '#4ade80');
   } catch (err) {
     console.error(err);
-    setSyncStatus('❌ সেভ এরর (Rules দেখুন)', '#f87171');
+    setSyncStatus('❌ সেভ এরর', '#f87171');
+    showToast('অনলাইনে সেভ করতে সমস্যা হয়েছে!', true);
   }
 }
 
@@ -86,14 +95,14 @@ function toggleAuthMode() {
   document.getElementById('authSubmitBtn').textContent = isSignupMode ? 'নতুন অ্যাকাউন্ট খুলুন' : 'লগইন করুন';
   document.getElementById('authSwitchText').textContent = isSignupMode ? 'আগেই অ্যাকাউন্ট আছে?' : 'নতুন অ্যাকাউন্ট খুলতে চান?';
   document.getElementById('authSwitchLink').textContent = isSignupMode ? 'লগইন করুন' : 'সাইন আপ করুন';
-  document.getElementById('authSubtitle').textContent = isSignupMode ? 'একটি নতুন অ্যাকাউন্ট তৈরি করুন' : 'অনলাইনে আপনার সব তথ্য সেভ রাখতে লগইন করুন';
+  document.getElementById('authSubtitle').textContent = isSignupMode ? 'একটি নতুন অ্যাকাউন্ট তৈরি করুন' : 'আপনার পড়াশোনা ও জীবনের সব হিসাব ক্লাউডে সেভ রাখুন';
 }
 
 async function handleAuth() {
   const errEl = document.getElementById('authError');
   errEl.textContent = '';
   if (!isFirebaseConfigured) {
-    errEl.textContent = 'আগে app.js ফাইলে firebaseConfig সেট করুন অথবা অফলাইন মোডে যান।';
+    errEl.textContent = 'আগে app.js ফাইলে firebaseConfig সেট করুন।';
     return;
   }
   const email = document.getElementById('authEmail').value.trim();
@@ -105,21 +114,15 @@ async function handleAuth() {
   try {
     if (isSignupMode) {
       await auth.createUserWithEmailAndPassword(email, pass);
+      showToast('অ্যাকাউন্ট তৈরি সফল হয়েছে!');
     } else {
       await auth.signInWithEmailAndPassword(email, pass);
+      showToast('সফলভাবে লগইন হয়েছে!');
     }
   } catch (e) {
-    if (e.code === 'auth/email-already-in-use') {
-      errEl.textContent = 'এই ইমেইলে আগেই অ্যাকাউন্ট খোলা আছে।';
-    } else if (
-      e.code === 'auth/invalid-credential' ||
-      e.code === 'auth/wrong-password' ||
-      e.code === 'auth/user-not-found'
-    ) {
-      errEl.textContent = 'ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।';
-    } else {
-      errEl.textContent = e.message;
-    }
+    if (e.code === 'auth/email-already-in-use') errEl.textContent = 'এই ইমেইলে আগেই অ্যাকাউন্ট খোলা আছে।';
+    else if (e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' || e.code === 'auth/user-not-found') errEl.textContent = 'ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।';
+    else errEl.textContent = e.message;
   }
 }
 
@@ -132,7 +135,7 @@ async function resetPassword() {
   }
   try {
     await auth.sendPasswordResetEmail(email);
-    alert('আপনার ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে!');
+    showToast('ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে!');
   } catch (e) {
     document.getElementById('authError').textContent = e.message;
   }
@@ -143,8 +146,9 @@ function showAppUI(emailText) {
   document.getElementById('appWrapper').style.display = 'flex';
   document.getElementById('appWrapper').classList.add('logged-in');
   document.getElementById('mobileHeader').classList.add('logged-in');
-  document.getElementById('mobileNav').classList.add('logged-in');
+  document.getElementById('bottomNav').classList.add('logged-in');
   document.getElementById('userEmailLabel').textContent = emailText;
+  document.getElementById('drawerEmail').textContent = emailText;
   buildNav();
   renderAll();
 }
@@ -154,7 +158,7 @@ function showAuthUI() {
   document.getElementById('appWrapper').style.display = 'none';
   document.getElementById('appWrapper').classList.remove('logged-in');
   document.getElementById('mobileHeader').classList.remove('logged-in');
-  document.getElementById('mobileNav').classList.remove('logged-in');
+  document.getElementById('bottomNav').classList.remove('logged-in');
 }
 
 function startOfflineMode() {
@@ -209,7 +213,7 @@ if (auth) {
         } else {
           saveState();
         }
-        setSyncStatus('☁️ অনলাইনে সেভ হয়েছে', '#4ade80');
+        setSyncStatus('☁️ অনলাইনে সেভ', '#4ade80');
       }, err => {
         console.error(err);
         setSyncStatus('❌ কানেকশন এরর', '#f87171');
@@ -221,7 +225,7 @@ if (auth) {
   });
 }
 
-// --- NAVIGATION & THEME ---
+// --- NAVIGATION & DRAWER & THEME ---
 const tabs = [
   { id: 'home', label: '🏠 হোম ড্যাশবোর্ড' },
   { id: 'honors', label: '🎓 অনার্স সাবজেক্ট' },
@@ -236,17 +240,17 @@ let activeTab = 'home';
 
 function buildNav() {
   const desktop = document.getElementById('desktopNav');
-  const mobile = document.getElementById('mobileNav');
   desktop.innerHTML = '';
-  mobile.innerHTML = '';
   tabs.forEach(t => {
-    [desktop, mobile].forEach(c => {
-      const btn = document.createElement('button');
-      btn.className = 'nav-btn' + (t.id === activeTab ? ' active' : '');
-      btn.textContent = t.label;
-      btn.onclick = () => switchTab(t.id);
-      c.appendChild(btn);
-    });
+    const btn = document.createElement('button');
+    btn.className = 'nav-btn' + (t.id === activeTab ? ' active' : '');
+    btn.textContent = t.label;
+    btn.onclick = () => switchTab(t.id);
+    desktop.appendChild(btn);
+  });
+
+  document.querySelectorAll('.bnav-btn[data-tab]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === activeTab);
   });
 }
 
@@ -255,25 +259,51 @@ function switchTab(id) {
   document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
   document.getElementById('tab-' + id).classList.add('active');
   buildNav();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
   if (id === 'home') renderDashboard();
   if (id === 'private') renderPrivateLockState();
 }
+
+function toggleMoreDrawer() {
+  document.getElementById('moreDrawer').classList.toggle('open');
+  document.getElementById('moreBackdrop').classList.toggle('open');
+}
+
+function closeMoreDrawer() {
+  document.getElementById('moreDrawer').classList.remove('open');
+  document.getElementById('moreBackdrop').classList.remove('open');
+}
+
+// Greeting & Date
+(function setGreeting() {
+  const h = new Date().getHours();
+  let greet = 'শুভ রাত্রি! 🌙';
+  if (h >= 5 && h < 12) greet = 'শুভ সকাল! ☀️';
+  else if (h >= 12 && h < 17) greet = 'শুভ দুপুর! 🌤️';
+  else if (h >= 17 && h < 21) greet = 'শুভ সন্ধ্যা! 🌆';
+  document.getElementById('greetingText').textContent = greet;
+})();
 
 document.getElementById('todayText').textContent = new Date().toLocaleDateString('bn-BD', {
   weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
 });
 document.getElementById('moneyDate').value = getTodayStr();
 
+function applyThemeIcons(isDark) {
+  document.getElementById('themeBtn').textContent = isDark ? '☀️ লাইট মোড' : '🌙 ডার্ক মোড';
+  document.getElementById('mobileThemeBtn').textContent = isDark ? '☀️' : '🌙';
+}
+
 if (localStorage.getItem('hub_theme') === 'dark') {
   document.body.classList.add('dark');
-  document.getElementById('themeBtn').textContent = '☀️ লাইট মোড';
+  applyThemeIcons(true);
 }
 
 function toggleTheme() {
   document.body.classList.toggle('dark');
   const isDark = document.body.classList.contains('dark');
   localStorage.setItem('hub_theme', isDark ? 'dark' : 'light');
-  document.getElementById('themeBtn').textContent = isDark ? '☀️ লাইট মোড' : '🌙 ডার্ক মোড';
+  applyThemeIcons(isDark);
 }
 
 // --- 1. HONOURS ---
@@ -303,36 +333,14 @@ function renderHonors() {
     const acts = document.createElement('div');
     acts.className = 'item-actions';
     const m = document.createElement('button');
-    m.className = 'btn btn-outline btn-sm';
-    m.textContent = '-১';
-    m.onclick = () => {
-      if (h.done > 0) {
-        h.done--;
-        saveState();
-        renderHonors();
-      }
-    };
-
+    m.className = 'btn btn-outline btn-sm'; m.textContent = '-১';
+    m.onclick = () => { if (h.done > 0) { h.done--; saveState(); renderHonors(); } };
     const pl = document.createElement('button');
-    pl.className = 'btn btn-success btn-sm';
-    pl.textContent = '+১ অধ্যায়';
-    pl.onclick = () => {
-      if (h.done < h.total) {
-        h.done++;
-        saveState();
-        renderHonors();
-      }
-    };
-
+    pl.className = 'btn btn-success btn-sm'; pl.textContent = '+১ অধ্যায়';
+    pl.onclick = () => { if (h.done < h.total) { h.done++; saveState(); renderHonors(); } };
     const del = document.createElement('button');
-    del.className = 'btn btn-danger btn-sm';
-    del.textContent = 'মুছুন';
-    del.onclick = () => {
-      appState.honors.splice(i, 1);
-      saveState();
-      renderHonors();
-    };
-
+    del.className = 'btn btn-danger btn-sm'; del.textContent = 'মুছুন';
+    del.onclick = () => { appState.honors.splice(i, 1); saveState(); renderHonors(); showToast('সাবজেক্ট মুছে ফেলা হয়েছে'); };
     acts.append(m, pl, del);
     box.append(info, acts);
     list.appendChild(box);
@@ -344,11 +352,10 @@ function addHonor() {
   const code = document.getElementById('honCode').value.trim();
   const total = parseInt(document.getElementById('honTotal').value, 10);
   const done = Math.min(total || 0, Math.max(0, parseInt(document.getElementById('honDone').value || '0', 10)));
-  if (!subject || !total || total < 1) return alert('সাবজেক্টের নাম ও মোট অধ্যায় লিখুন।');
+  if (!subject || !total || total < 1) return showToast('সাবজেক্টের নাম ও মোট অধ্যায় লিখুন।', true);
   appState.honors.push({ subject, code, total, done });
   ['honSubject', 'honCode', 'honTotal', 'honDone'].forEach(id => document.getElementById(id).value = '');
-  saveState();
-  renderHonors();
+  saveState(); renderHonors(); showToast('সাবজেক্ট সেভ হয়েছে ✓');
 }
 
 // --- 2. COURSES ---
@@ -379,31 +386,16 @@ function renderCourses() {
     acts.className = 'item-actions';
     if (c.link) {
       const a = document.createElement('a');
-      a.href = c.link;
-      a.target = '_blank';
-      a.className = 'btn btn-outline btn-sm';
-      a.style.textDecoration = 'none';
-      a.textContent = 'লিংক ↗';
+      a.href = c.link; a.target = '_blank'; a.className = 'btn btn-outline btn-sm';
+      a.style.textDecoration = 'none'; a.textContent = 'লিংক ↗';
       acts.appendChild(a);
     }
     const pl = document.createElement('button');
-    pl.className = 'btn btn-success btn-sm';
-    pl.textContent = '+১ ক্লাস';
-    pl.onclick = () => {
-      if (c.done < c.total) {
-        c.done++;
-        saveState();
-        renderCourses();
-      }
-    };
+    pl.className = 'btn btn-success btn-sm'; pl.textContent = '+১ ক্লাস';
+    pl.onclick = () => { if (c.done < c.total) { c.done++; saveState(); renderCourses(); } };
     const del = document.createElement('button');
-    del.className = 'btn btn-danger btn-sm';
-    del.textContent = 'মুছুন';
-    del.onclick = () => {
-      appState.courses.splice(i, 1);
-      saveState();
-      renderCourses();
-    };
+    del.className = 'btn btn-danger btn-sm'; del.textContent = 'মুছুন';
+    del.onclick = () => { appState.courses.splice(i, 1); saveState(); renderCourses(); showToast('কোর্স মুছে ফেলা হয়েছে'); };
     acts.append(pl, del);
     box.append(info, acts);
     list.appendChild(box);
@@ -416,21 +408,16 @@ function addCourse() {
   const total = parseInt(document.getElementById('courseTotal').value, 10);
   const done = Math.min(total || 0, Math.max(0, parseInt(document.getElementById('courseDone').value || '0', 10)));
   const link = document.getElementById('courseLink').value.trim();
-  if (!name || !total || total < 1) return alert('কোর্সের নাম ও মোট ক্লাস লিখুন।');
+  if (!name || !total || total < 1) return showToast('কোর্সের নাম ও মোট ক্লাস লিখুন।', true);
   appState.courses.push({ name, platform, total, done, link });
   ['courseName', 'coursePlatform', 'courseTotal', 'courseDone', 'courseLink'].forEach(id => document.getElementById(id).value = '');
-  saveState();
-  renderCourses();
+  saveState(); renderCourses(); showToast('কোর্স সেভ হয়েছে ✓');
 }
 
 // --- 3. TAKAR HESAP ---
 function getMoneySummary() {
-  let inc = 0;
-  let exp = 0;
-  appState.money.forEach(t => {
-    if (t.type === 'income') inc += t.amount;
-    else exp += t.amount;
-  });
+  let inc = 0, exp = 0;
+  appState.money.forEach(t => { if (t.type === 'income') inc += t.amount; else exp += t.amount; });
   return { inc, exp, bal: inc - exp };
 }
 
@@ -443,41 +430,26 @@ function renderMoney() {
   const filter = document.getElementById('moneyFilter').value;
   const list = document.getElementById('moneyList');
   list.innerHTML = '';
-  const filtered = appState.money
-    .map((t, idx) => ({ ...t, idx }))
-    .filter(t => filter === 'all' || t.type === filter);
-
+  const filtered = appState.money.map((t, idx) => ({ ...t, idx })).filter(t => filter === 'all' || t.type === filter);
   if (!filtered.length) {
     list.innerHTML = '<p style="color:var(--muted);">কোনো হিসাব পাওয়া যায়নি।</p>';
     return;
   }
-
   filtered.slice().reverse().forEach(t => {
     const box = document.createElement('div');
     box.className = 'item-box';
-
-    const info = document.createElement('div');
-    info.className = 'item-info';
-    const h4 = document.createElement('h4');
-    h4.textContent = t.desc;
-    const p = document.createElement('p');
-    p.textContent = `${t.date} • ${t.type === 'income' ? 'আয়' : 'ব্যয়'}`;
+    const info = document.createElement('div'); info.className = 'item-info';
+    const h4 = document.createElement('h4'); h4.textContent = t.desc;
+    const p = document.createElement('p'); p.textContent = `${t.date} • ${t.type === 'income' ? 'আয়' : 'ব্যয়'}`;
     info.append(h4, p);
 
-    const acts = document.createElement('div');
-    acts.className = 'item-actions';
+    const acts = document.createElement('div'); acts.className = 'item-actions';
     const amt = document.createElement('span');
     amt.className = t.type === 'income' ? 'income-text' : 'expense-text';
     amt.textContent = `${t.type === 'income' ? '+' : '-'} ৳${t.amount.toLocaleString()}`;
-
     const del = document.createElement('button');
-    del.className = 'btn btn-danger btn-sm';
-    del.textContent = '✕';
-    del.onclick = () => {
-      appState.money.splice(t.idx, 1);
-      saveState();
-      renderMoney();
-    };
+    del.className = 'btn btn-danger btn-sm'; del.textContent = '✕';
+    del.onclick = () => { appState.money.splice(t.idx, 1); saveState(); renderMoney(); showToast('হিসাব মুছে ফেলা হয়েছে'); };
     acts.append(amt, del);
     box.append(info, acts);
     list.appendChild(box);
@@ -489,12 +461,11 @@ function addMoney() {
   const amount = parseFloat(document.getElementById('moneyAmount').value);
   const desc = document.getElementById('moneyDesc').value.trim();
   const date = document.getElementById('moneyDate').value || getTodayStr();
-  if (!amount || amount <= 0 || !desc) return alert('সঠিক টাকার পরিমাণ ও বিবরণ দিন।');
+  if (!amount || amount <= 0 || !desc) return showToast('সঠিক টাকার পরিমাণ ও বিবরণ দিন।', true);
   appState.money.push({ type, amount, desc, date });
   document.getElementById('moneyAmount').value = '';
   document.getElementById('moneyDesc').value = '';
-  saveState();
-  renderMoney();
+  saveState(); renderMoney(); showToast('হিসাব সেভ হয়েছে ✓');
 }
 
 // --- 4. PRIVATE INFO ---
@@ -509,55 +480,40 @@ function renderPrivateLockState() {
 
   if (!appState.pin) {
     privateUnlocked = false;
-    lockView.style.display = 'block';
-    unlockView.style.display = 'none';
-    lockBtn.style.display = 'none';
+    lockView.style.display = 'block'; unlockView.style.display = 'none'; lockBtn.style.display = 'none';
     pinTitle.textContent = 'নতুন গোপন PIN সেট করুন';
     pinSub.textContent = 'আপনার প্রাইভেট তথ্য সুরক্ষিত রাখতে একটি ৪-৮ ডিজিটের PIN দিন।';
     pinBtn.textContent = 'PIN সেট ও আনলক করুন';
   } else if (!privateUnlocked) {
-    lockView.style.display = 'block';
-    unlockView.style.display = 'none';
-    lockBtn.style.display = 'none';
+    lockView.style.display = 'block'; unlockView.style.display = 'none'; lockBtn.style.display = 'none';
     pinTitle.textContent = 'প্রাইভেট নোট লক করা আছে';
     pinSub.textContent = 'তথ্য দেখতে আপনার গোপন PIN দিন।';
     pinBtn.textContent = 'আনলক করুন';
   } else {
-    lockView.style.display = 'none';
-    unlockView.style.display = 'block';
-    lockBtn.style.display = 'inline-block';
+    lockView.style.display = 'none'; unlockView.style.display = 'block'; lockBtn.style.display = 'inline-block';
     renderPrivateItems();
   }
 }
 
 function handlePinSubmit() {
   const val = document.getElementById('pinInput').value.trim();
-  if (val.length < 4) return alert('কমপক্ষে ৪ সংখ্যার PIN দিন।');
+  if (val.length < 4) return showToast('কমপক্ষে ৪ সংখ্যার PIN দিন।', true);
   if (!appState.pin) {
-    appState.pin = val;
-    privateUnlocked = true;
-    saveState();
+    appState.pin = val; privateUnlocked = true; saveState(); showToast('নতুন PIN সেট হয়েছে ✓');
   } else if (val === appState.pin) {
-    privateUnlocked = true;
+    privateUnlocked = true; showToast('আনলক হয়েছে 🔓');
   } else {
-    return alert('ভুল PIN দিয়েছেন!');
+    return showToast('ভুল PIN দিয়েছেন!', true);
   }
   document.getElementById('pinInput').value = '';
   renderPrivateLockState();
 }
 
-function lockPrivate() {
-  privateUnlocked = false;
-  renderPrivateLockState();
-}
+function lockPrivate() { privateUnlocked = false; renderPrivateLockState(); showToast('লক করা হয়েছে 🔒'); }
 
 function changePin() {
   const np = prompt('নতুন PIN লিখুন (কমপক্ষে ৪ সংখ্যা):');
-  if (np && np.trim().length >= 4) {
-    appState.pin = np.trim();
-    saveState();
-    alert('PIN পরিবর্তন হয়েছে!');
-  }
+  if (np && np.trim().length >= 4) { appState.pin = np.trim(); saveState(); showToast('PIN পরিবর্তন হয়েছে ✓'); }
 }
 
 function renderPrivateItems() {
@@ -570,40 +526,20 @@ function renderPrivateItems() {
   appState.privateItems.forEach((p, i) => {
     const box = document.createElement('div');
     box.className = 'item-box';
-
-    const info = document.createElement('div');
-    info.className = 'item-info';
-    const h4 = document.createElement('h4');
-    h4.textContent = p.title;
-    const sec = document.createElement('p');
-    sec.textContent = '••••••••••••';
+    const info = document.createElement('div'); info.className = 'item-info';
+    const h4 = document.createElement('h4'); h4.textContent = p.title;
+    const sec = document.createElement('p'); sec.textContent = '••••••••••••';
     let visible = false;
     info.append(h4, sec);
-    if (p.note) {
-      const ex = document.createElement('p');
-      ex.textContent = p.note;
-      info.appendChild(ex);
-    }
+    if (p.note) { const ex = document.createElement('p'); ex.textContent = p.note; info.appendChild(ex); }
 
-    const acts = document.createElement('div');
-    acts.className = 'item-actions';
+    const acts = document.createElement('div'); acts.className = 'item-actions';
     const eye = document.createElement('button');
-    eye.className = 'btn btn-outline btn-sm';
-    eye.textContent = '👁️ দেখুন';
-    eye.onclick = () => {
-      visible = !visible;
-      sec.textContent = visible ? p.secret : '••••••••••••';
-      eye.textContent = visible ? '🙈 লুকান' : '👁️ দেখুন';
-    };
-
+    eye.className = 'btn btn-outline btn-sm'; eye.textContent = '👁️ দেখুন';
+    eye.onclick = () => { visible = !visible; sec.textContent = visible ? p.secret : '••••••••••••'; eye.textContent = visible ? '🙈 লুকান' : '👁️ দেখুন'; };
     const del = document.createElement('button');
-    del.className = 'btn btn-danger btn-sm';
-    del.textContent = 'মুছুন';
-    del.onclick = () => {
-      appState.privateItems.splice(i, 1);
-      saveState();
-      renderPrivateItems();
-    };
+    del.className = 'btn btn-danger btn-sm'; del.textContent = 'মুছুন';
+    del.onclick = () => { appState.privateItems.splice(i, 1); saveState(); renderPrivateItems(); showToast('মুছে ফেলা হয়েছে'); };
     acts.append(eye, del);
     box.append(info, acts);
     list.appendChild(box);
@@ -614,11 +550,10 @@ function addPrivateItem() {
   const title = document.getElementById('privTitle').value.trim();
   const secret = document.getElementById('privSecret').value.trim();
   const note = document.getElementById('privNote').value.trim();
-  if (!title || !secret) return alert('শিরোনাম ও গোপন তথ্য দিন।');
+  if (!title || !secret) return showToast('শিরোনাম ও গোপন তথ্য দিন।', true);
   appState.privateItems.push({ title, secret, note });
   ['privTitle', 'privSecret', 'privNote'].forEach(id => document.getElementById(id).value = '');
-  saveState();
-  renderPrivateItems();
+  saveState(); renderPrivateItems(); showToast('গোপন তথ্য সেভ হয়েছে ✓');
 }
 
 // --- 5. ROUTINE ---
@@ -632,37 +567,21 @@ function renderRoutine() {
   appState.routines.forEach((r, i) => {
     const box = document.createElement('div');
     box.className = 'item-box';
-
     const left = document.createElement('div');
-    left.style.cssText = 'display:flex;align-items:center;gap:0.7rem;flex:1;';
+    left.style.cssText = 'display:flex;align-items:center;gap:0.75rem;flex:1;';
     const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.style.cssText = 'width:18px;height:18px;';
-    cb.checked = !!r.done;
-    cb.onchange = () => {
-      r.done = cb.checked;
-      saveState();
-      renderRoutine();
-    };
-
+    cb.type = 'checkbox'; cb.style.cssText = 'width:20px;height:20px;cursor:pointer;'; cb.checked = !!r.done;
+    cb.onchange = () => { r.done = cb.checked; saveState(); renderRoutine(); };
     const info = document.createElement('div');
-    const h4 = document.createElement('h4');
-    h4.textContent = r.task;
+    const h4 = document.createElement('h4'); h4.textContent = r.task;
     if (r.done) h4.className = 'done-text';
-    const p = document.createElement('p');
-    p.style.cssText = 'font-size:0.84rem;color:var(--muted);';
-    p.textContent = `🕒 ${r.time}`;
+    const p = document.createElement('p'); p.style.cssText = 'font-size:0.83rem;color:var(--muted);'; p.textContent = `🕒 ${r.time}`;
     info.append(h4, p);
     left.append(cb, info);
 
     const del = document.createElement('button');
-    del.className = 'btn btn-danger btn-sm';
-    del.textContent = 'মুছুন';
-    del.onclick = () => {
-      appState.routines.splice(i, 1);
-      saveState();
-      renderRoutine();
-    };
+    del.className = 'btn btn-danger btn-sm'; del.textContent = 'মুছুন';
+    del.onclick = () => { appState.routines.splice(i, 1); saveState(); renderRoutine(); showToast('রুটিন মুছে ফেলা হয়েছে'); };
     box.append(left, del);
     list.appendChild(box);
   });
@@ -671,18 +590,16 @@ function renderRoutine() {
 function addRoutine() {
   const time = document.getElementById('routTime').value.trim();
   const task = document.getElementById('routTask').value.trim();
-  if (!time || !task) return alert('সময় ও কাজের বিবরণ দিন।');
+  if (!time || !task) return showToast('সময় ও কাজের বিবরণ দিন।', true);
   appState.routines.push({ time, task, done: false });
   document.getElementById('routTime').value = '';
   document.getElementById('routTask').value = '';
-  saveState();
-  renderRoutine();
+  saveState(); renderRoutine(); showToast('রুটিন যোগ হয়েছে ✓');
 }
 
 function resetRoutineChecks() {
   appState.routines.forEach(r => r.done = false);
-  saveState();
-  renderRoutine();
+  saveState(); renderRoutine(); showToast('নতুন দিনের জন্য রিসেট হয়েছে ✓');
 }
 
 // --- 6. GOALS ---
@@ -699,9 +616,7 @@ goalFreeNoteEl.addEventListener('input', () => {
 });
 
 function renderGoals() {
-  if (document.activeElement !== goalFreeNoteEl) {
-    goalFreeNoteEl.value = appState.goalNote || '';
-  }
+  if (document.activeElement !== goalFreeNoteEl) goalFreeNoteEl.value = appState.goalNote || '';
   const list = document.getElementById('goalsList');
   list.innerHTML = '';
   if (!appState.goals.length) {
@@ -711,37 +626,22 @@ function renderGoals() {
   appState.goals.forEach((g, i) => {
     const box = document.createElement('div');
     box.className = 'item-box';
-
     const left = document.createElement('div');
-    left.style.cssText = 'display:flex;align-items:center;gap:0.7rem;flex:1;';
+    left.style.cssText = 'display:flex;align-items:center;gap:0.75rem;flex:1;';
     const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.style.cssText = 'width:18px;height:18px;';
-    cb.checked = !!g.done;
-    cb.onchange = () => {
-      g.done = cb.checked;
-      saveState();
-      renderGoals();
-    };
-
+    cb.type = 'checkbox'; cb.style.cssText = 'width:20px;height:20px;cursor:pointer;'; cb.checked = !!g.done;
+    cb.onchange = () => { g.done = cb.checked; saveState(); renderGoals(); };
     const info = document.createElement('div');
-    const h4 = document.createElement('h4');
-    h4.textContent = g.title;
+    const h4 = document.createElement('h4'); h4.textContent = g.title;
     if (g.done) h4.className = 'done-text';
-    const p = document.createElement('p');
-    p.style.cssText = 'font-size:0.84rem;color:var(--muted);';
+    const p = document.createElement('p'); p.style.cssText = 'font-size:0.83rem;color:var(--muted);';
     p.textContent = `${g.cat}${g.date ? ' • টার্গেট: ' + g.date : ''}`;
     info.append(h4, p);
     left.append(cb, info);
 
     const del = document.createElement('button');
-    del.className = 'btn btn-danger btn-sm';
-    del.textContent = 'মুছুন';
-    del.onclick = () => {
-      appState.goals.splice(i, 1);
-      saveState();
-      renderGoals();
-    };
+    del.className = 'btn btn-danger btn-sm'; del.textContent = 'মুছুন';
+    del.onclick = () => { appState.goals.splice(i, 1); saveState(); renderGoals(); showToast('গোল মুছে ফেলা হয়েছে'); };
     box.append(left, del);
     list.appendChild(box);
   });
@@ -751,12 +651,11 @@ function addGoal() {
   const title = document.getElementById('goalTitle').value.trim();
   const cat = document.getElementById('goalCat').value;
   const date = document.getElementById('goalDate').value;
-  if (!title) return alert('আপনার লক্ষ্য লিখুন।');
+  if (!title) return showToast('আপনার লক্ষ্য লিখুন।', true);
   appState.goals.push({ title, cat, date, done: false });
   document.getElementById('goalTitle').value = '';
   document.getElementById('goalDate').value = '';
-  saveState();
-  renderGoals();
+  saveState(); renderGoals(); showToast('গোল সেভ হয়েছে ✓');
 }
 
 // --- 7. CALENDAR ---
@@ -769,12 +668,8 @@ function renderCalendar() {
   document.getElementById('calMonthYear').textContent = `${monthNames[calMonth]} ${calYear}`;
   const grid = document.getElementById('calGrid');
   grid.innerHTML = '';
-
   ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'].forEach(d => {
-    const el = document.createElement('div');
-    el.className = 'cal-day-name';
-    el.textContent = d;
-    grid.appendChild(el);
+    const el = document.createElement('div'); el.className = 'cal-day-name'; el.textContent = d; grid.appendChild(el);
   });
 
   const firstDay = new Date(calYear, calMonth, 1).getDay();
@@ -782,9 +677,7 @@ function renderCalendar() {
   const todayStr = getTodayStr();
 
   for (let i = 0; i < firstDay; i++) {
-    const empty = document.createElement('div');
-    empty.className = 'cal-cell empty';
-    grid.appendChild(empty);
+    const empty = document.createElement('div'); empty.className = 'cal-cell empty'; grid.appendChild(empty);
   }
   for (let d = 1; d <= daysInMonth; d++) {
     const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -793,16 +686,10 @@ function renderCalendar() {
     if (dateStr === todayStr) cell.classList.add('today');
     if (dateStr === selectedDate) cell.classList.add('selected');
     cell.textContent = d;
-
     if (appState.calendar[dateStr] && appState.calendar[dateStr].length > 0) {
-      const dot = document.createElement('div');
-      dot.className = 'cal-dot';
-      cell.appendChild(dot);
+      const dot = document.createElement('div'); dot.className = 'cal-dot'; cell.appendChild(dot);
     }
-    cell.onclick = () => {
-      selectedDate = dateStr;
-      renderCalendar();
-    };
+    cell.onclick = () => { selectedDate = dateStr; renderCalendar(); };
     grid.appendChild(cell);
   }
   renderDayEvents();
@@ -810,14 +697,8 @@ function renderCalendar() {
 
 function changeMonth(delta) {
   calMonth += delta;
-  if (calMonth < 0) {
-    calMonth = 11;
-    calYear--;
-  }
-  if (calMonth > 11) {
-    calMonth = 0;
-    calYear++;
-  }
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0; calYear++; }
   renderCalendar();
 }
 
@@ -833,23 +714,16 @@ function renderDayEvents() {
   evs.forEach((ev, i) => {
     const box = document.createElement('div');
     box.className = 'item-box';
-
-    const info = document.createElement('div');
-    info.className = 'item-info';
-    const h4 = document.createElement('h4');
-    h4.textContent = ev.title;
-    const p = document.createElement('p');
-    p.textContent = ev.type;
+    const info = document.createElement('div'); info.className = 'item-info';
+    const h4 = document.createElement('h4'); h4.textContent = ev.title;
+    const p = document.createElement('p'); p.textContent = ev.type;
     info.append(h4, p);
-
     const del = document.createElement('button');
-    del.className = 'btn btn-danger btn-sm';
-    del.textContent = 'মুছুন';
+    del.className = 'btn btn-danger btn-sm'; del.textContent = 'মুছুন';
     del.onclick = () => {
       appState.calendar[selectedDate].splice(i, 1);
       if (!appState.calendar[selectedDate].length) delete appState.calendar[selectedDate];
-      saveState();
-      renderCalendar();
+      saveState(); renderCalendar(); showToast('ইভেন্ট মুছে ফেলা হয়েছে');
     };
     box.append(info, del);
     list.appendChild(box);
@@ -859,12 +733,11 @@ function renderDayEvents() {
 function addCalEvent() {
   const title = document.getElementById('calEventTitle').value.trim();
   const type = document.getElementById('calEventType').value;
-  if (!title) return alert('ইভেন্টের নাম লিখুন।');
+  if (!title) return showToast('ইভেন্টের নাম লিখুন।', true);
   if (!appState.calendar[selectedDate]) appState.calendar[selectedDate] = [];
   appState.calendar[selectedDate].push({ title, type });
   document.getElementById('calEventTitle').value = '';
-  saveState();
-  renderCalendar();
+  saveState(); renderCalendar(); showToast('ইভেন্ট সেভ হয়েছে ✓');
 }
 
 // --- DASHBOARD ---
@@ -887,12 +760,9 @@ function renderDashboard() {
       appState.calendar[d].forEach(ev => {
         const box = document.createElement('div');
         box.className = 'item-box';
-        const info = document.createElement('div');
-        info.className = 'item-info';
-        const h4 = document.createElement('h4');
-        h4.textContent = ev.title;
-        const p = document.createElement('p');
-        p.textContent = `${d} • ${ev.type}`;
+        const info = document.createElement('div'); info.className = 'item-info';
+        const h4 = document.createElement('h4'); h4.textContent = ev.title;
+        const p = document.createElement('p'); p.textContent = `${d} • ${ev.type}`;
         info.append(h4, p);
         box.appendChild(info);
         evC.appendChild(box);
@@ -909,17 +779,10 @@ function renderDashboard() {
       const box = document.createElement('div');
       box.className = 'item-box';
       const left = document.createElement('div');
-      left.style.cssText = 'display:flex;align-items:center;gap:0.6rem;';
+      left.style.cssText = 'display:flex;align-items:center;gap:0.65rem;';
       const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.style.cssText = 'width:18px;height:18px;';
-      cb.checked = !!r.done;
-      cb.onchange = () => {
-        r.done = cb.checked;
-        saveState();
-        renderDashboard();
-        renderRoutine();
-      };
+      cb.type = 'checkbox'; cb.style.cssText = 'width:19px;height:19px;cursor:pointer;'; cb.checked = !!r.done;
+      cb.onchange = () => { r.done = cb.checked; saveState(); renderDashboard(); renderRoutine(); };
       const sp = document.createElement('span');
       sp.textContent = `${r.time} — ${r.task}`;
       if (r.done) sp.className = 'done-text';
@@ -948,6 +811,7 @@ function exportBackup() {
   a.href = URL.createObjectURL(blob);
   a.download = `my-hub-backup-${getTodayStr()}.json`;
   a.click();
+  showToast('ব্যাকআপ ডাউনলোড হয়েছে!');
 }
 
 function importBackup(event) {
@@ -974,9 +838,9 @@ function importBackup(event) {
       }
       saveState();
       renderAll();
-      alert('ব্যাকআপ সফলভাবে অনলাইনে রিস্টোর হয়েছে!');
+      showToast('ব্যাকআপ সফলভাবে রিস্টোর হয়েছে!');
     } catch {
-      alert('সঠিক ব্যাকআপ ফাইল দিন।');
+      showToast('সঠিক ব্যাকআপ ফাইল দিন।', true);
     }
   };
   reader.readAsText(file);
