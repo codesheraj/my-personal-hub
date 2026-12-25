@@ -5,17 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>My Personal Hub | Cloud Edition</title>
 
-  <!-- Favicon & App Icon -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 19c0-2 1.5-3 3.5-3H31v32H21.5c-2 0-3.5 1-3.5 2V19zm28 0c0-2-1.5-3-3.5-3H33v32h9.5c2 0 3.5 1 3.5 2V19z' fill='%23ffffff' opacity='0.95'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M18 19c0-2 1.5-3 3.5-3H31v32H21.5c-2 0-3.5 1-3.5 2V19zm28 0c0-2-1.5-3-3.5-3H33v32h9.5c2 0 3.5 1 3.5 2V19z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=6" />
 
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
@@ -66,6 +67,7 @@
       </div>
     </div>
     <div class="mob-actions">
+      <button class="icon-circle-btn" id="installAppMobBtn" style="display:none;" onclick="triggerInstallApp()" title="Install App">📲</button>
       <button class="icon-circle-btn" onclick="switchTab('links')" title="AI Tools">🤖</button>
       <button class="icon-circle-btn" onclick="toggleTheme()" id="mobileThemeBtn" title="Theme">🌙</button>
       <button class="icon-circle-btn" onclick="exportBackup()" title="Backup">⬇️</button>
@@ -89,6 +91,7 @@
       <nav id="desktopNav" class="desktop-nav"></nav>
 
       <div class="sidebar-footer">
+        <button class="mini-btn" id="installAppDeskBtn" style="display:none; grid-column:span 2; color:#93c5fd;" onclick="triggerInstallApp()">📲 অ্যাপ ইনস্টল করুন</button>
         <button class="mini-btn" onclick="toggleTheme()" id="themeBtn">🌙 ডার্ক মোড</button>
         <button class="mini-btn" onclick="exportBackup()">⬇️ ব্যাকআপ</button>
         <label class="mini-btn" style="cursor:pointer;">
@@ -101,7 +104,7 @@
 
     <main class="main-content">
 
-      <!-- 1. DASHBOARD (NO MONEY SHOWN HERE) -->
+      <!-- 1. DASHBOARD -->
       <section id="tab-home" class="tab-section active">
         <div class="hero-banner">
           <div>
@@ -226,7 +229,7 @@
         </div>
       </section>
 
-      <!-- 3. ONLINE COURSES (COMPACT) -->
+      <!-- 3. ONLINE COURSES -->
       <section id="tab-courses" class="tab-section">
         <div class="page-title">
           <div>
@@ -299,7 +302,7 @@
         <div id="linksGrid" class="links-grid"></div>
       </section>
 
-      <!-- 5. PRIVATE VAULT (DIARY + MONEY + SECRET NOTES) -->
+      <!-- 5. PRIVATE VAULT -->
       <section id="tab-private" class="tab-section">
         <div class="page-title">
           <div>
@@ -537,6 +540,6 @@
     <button class="btn btn-danger" style="width:100%; margin-top:0.85rem;" onclick="closeMoreDrawer(); logoutUser();">🚪 লগআউট করুন</button>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
