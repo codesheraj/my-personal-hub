@@ -1,5 +1,5 @@
 // =========================================================================
-// Firebase Config + Safe Delete (PIN + 30s + 30d Trash) + Bilingual + Offline
+// Firebase Config + Safe Delete + Bilingual + Offline-First (Order Fixed)
 // =========================================================================
 const firebaseConfig = {
   apiKey: "AIzaSyDZrg7S8BuUa37bz2m3EcBTmk9ENANoxhU",
@@ -18,8 +18,9 @@ if ('serviceWorker' in navigator) {
 let deferredInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault(); deferredInstallPrompt = e;
-  document.getElementById('installAppMobBtn').style.display = 'flex';
-  document.getElementById('installAppDeskBtn').style.display = 'block';
+  const mb = document.getElementById('installAppMobBtn'), dbBtn = document.getElementById('installAppDeskBtn');
+  if (mb) mb.style.display = 'flex';
+  if (dbBtn) dbBtn.style.display = 'block';
 });
 
 async function triggerInstallApp() {
@@ -40,7 +41,8 @@ if (isFirebaseConfigured && typeof firebase !== 'undefined') {
   auth = firebase.auth();
   db = firebase.firestore();
 } else if (!localStorage.getItem('hub_last_uid')) {
-  document.getElementById('setupBanner').style.display = 'block';
+  const sb = document.getElementById('setupBanner');
+  if (sb) sb.style.display = 'block';
 }
 
 const defaultLinks = [
@@ -60,7 +62,23 @@ let appState = {
   routines: [], goals: [], goalNote: '', calendar: {}, trash: []
 };
 
+// All UI State Variables Initialized at Top (Fixes TDZ Error)
 let currentLang = localStorage.getItem('hub_lang') || 'bn';
+let noteSaveTimer = null;
+let pendingDeleteAction = null, delTimer = null, delSecondsLeft = 30;
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const tabIds = [
+  { id: 'home', key: 'navHome' }, { id: 'honors', key: 'navHonors' }, { id: 'courses', key: 'navCourses' },
+  { id: 'links', key: 'navLinks' }, { id: 'routine', key: 'navRoutine' }, { id: 'goals', key: 'navGoals' },
+  { id: 'calendar', key: 'navCalendar' }, { id: 'private', key: 'navPrivate' }, { id: 'trash', key: 'navTrash' }
+];
+let activeTab = 'home';
+const openHonorKeys = new Set();
+let activeLinkFilter = 'all';
+let privateUnlocked = false;
+let calYear = new Date().getFullYear(), calMonth = new Date().getMonth(), selectedDate = '';
+const goalFreeNoteEl = document.getElementById('goalFreeNote');
+
 const L = {
   authSubLogin: ["আপনার পড়াশোনা ও জীবনের সব হিসাব ক্লাউডে সেভ রাখুন", "Save your studies, diary & life tracking in cloud"],
   authSubSignup: ["একটি নতুন অ্যাকাউন্ট তৈরি করুন", "Create a new account"],
@@ -126,6 +144,12 @@ const L = {
   savedMsg: ["সেভ হয়েছে ✓", "Saved ✓"], deletedMsg: ["৩০ দিনের জন্য Trash-এ পাঠানো হয়েছে 🗑️", "Moved to 30-day Cloud Trash 🗑️"]
 };
 
+function getTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+selectedDate = getTodayStr();
+
 function t(k) { return L[k] ? L[k][currentLang === 'en' ? 1 : 0] : k; }
 function toggleLang() { currentLang = currentLang === 'bn' ? 'en' : 'bn'; localStorage.setItem('hub_lang', currentLang); applyLanguage(); }
 
@@ -147,11 +171,6 @@ function showToast(msg, isError = false) {
   const box = document.getElementById('toastBox'), el = document.createElement('div');
   el.className = 'toast' + (isError ? ' error' : ''); el.textContent = msg; box.appendChild(el);
   setTimeout(() => el.remove(), 2700);
-}
-
-function getTodayStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function setSyncStatus(text, color = '#4ade80') {
@@ -180,7 +199,6 @@ function withTimeout(promise, ms = 5500) {
   return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 }
 
-let noteSaveTimer = null;
 async function saveState(silent = false) {
   localStorage.setItem('hub_cloud_cache', JSON.stringify(appState));
   if (isOfflineMode) return setSyncStatus(currentLang === 'bn' ? '💾 অফলাইন' : '💾 Offline', '#fbbf24');
@@ -222,10 +240,7 @@ window.addEventListener('offline', () => {
   }
 });
 
-// --- SAFE DELETE (PIN + 30s + 30-DAY CLOUD TRASH) ---
-let pendingDeleteAction = null, delTimer = null, delSecondsLeft = 30;
-const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
-
+// --- SAFE DELETE ---
 function cleanupExpiredTrash() {
   if (!Array.isArray(appState.trash)) appState.trash = [];
   const now = Date.now(), before = appState.trash.length;
@@ -424,68 +439,7 @@ function logoutUser() {
   else if (auth) auth.signOut();
 }
 
-(function bootCachedSession() {
-  const lastUid = localStorage.getItem('hub_last_uid'), lastEmail = localStorage.getItem('hub_last_email');
-  if (lastUid) {
-    loadCachedState(); showAppUI(lastEmail || 'My Account');
-    setSyncStatus(navigator.onLine ? '🔄 সিঙ্ক...' : '📴 Offline', navigator.onLine ? '#38bdf8' : '#fbbf24');
-    setTimeout(() => {
-      const sb = document.getElementById('mobileSyncBadge');
-      if (sb && sb.textContent.includes('🔄')) setSyncStatus(navigator.onLine ? '☁️ সংযুক্ত' : '📴 Offline', navigator.onLine ? '#4ade80' : '#fbbf24');
-    }, 4500);
-  }
-})();
-
-if (auth) {
-  auth.onAuthStateChanged(async user => {
-    if (user) {
-      isOfflineMode = false; currentUser = user;
-      localStorage.setItem('hub_last_uid', user.uid);
-      localStorage.setItem('hub_last_email', user.email || '');
-      loadCachedState(); showAppUI(user.email);
-
-      if (navigator.onLine) await syncPendingIfAny();
-      else setSyncStatus(currentLang === 'bn' ? '📴 অফলাইন' : '📴 Offline', '#fbbf24');
-
-      if (unsubscribeSnapshot) unsubscribeSnapshot();
-      unsubscribeSnapshot = db.collection('users').doc(user.uid).onSnapshot(doc => {
-        if (isSyncingPending || localStorage.getItem('hub_pending_sync') === 'true' || !navigator.onLine) return;
-        if (doc.exists && !doc.metadata.fromCache) {
-          const d = doc.data();
-          appState = {
-            honors: d.honors || [], completedHonors: d.completedHonors || [], courses: d.courses || [],
-            links: Array.isArray(d.links) ? d.links : [...defaultLinks], diary: d.diary || [],
-            money: d.money || [], privateItems: d.privateItems || [], pin: d.pin || '',
-            routines: d.routines || [], goals: d.goals || [], goalNote: d.goalNote || '',
-            calendar: d.calendar || {}, trash: Array.isArray(d.trash) ? d.trash : []
-          };
-          cleanupExpiredTrash();
-          localStorage.setItem('hub_cloud_cache', JSON.stringify(appState));
-          renderAll();
-          setSyncStatus(currentLang === 'bn' ? '☁️ অনলাইনে সেভ' : '☁️ Saved', '#4ade80');
-        } else if (!doc.metadata.fromCache) {
-          setSyncStatus(currentLang === 'bn' ? '☁️ প্রস্তুত' : '☁️ Ready', '#4ade80');
-        }
-      }, () => setSyncStatus(currentLang === 'bn' ? '📴 অফলাইন ক্যাশ' : '📴 Cached', '#fbbf24'));
-    } else if (!isOfflineMode) {
-      if (!navigator.onLine && localStorage.getItem('hub_last_uid')) {
-        loadCachedState(); showAppUI(localStorage.getItem('hub_last_email') || 'Offline');
-        setSyncStatus(currentLang === 'bn' ? '📴 অফলাইন' : '📴 Offline', '#fbbf24');
-        return;
-      }
-      currentUser = null; localStorage.removeItem('hub_last_uid'); localStorage.removeItem('hub_last_email'); showAuthUI();
-    }
-  });
-}
-
 // --- NAV & THEME ---
-const tabIds = [
-  { id: 'home', key: 'navHome' }, { id: 'honors', key: 'navHonors' }, { id: 'courses', key: 'navCourses' },
-  { id: 'links', key: 'navLinks' }, { id: 'routine', key: 'navRoutine' }, { id: 'goals', key: 'navGoals' },
-  { id: 'calendar', key: 'navCalendar' }, { id: 'private', key: 'navPrivate' }, { id: 'trash', key: 'navTrash' }
-];
-let activeTab = 'home';
-
 function buildNav() {
   const desktop = document.getElementById('desktopNav'); desktop.innerHTML = '';
   tabIds.forEach(item => {
@@ -536,7 +490,6 @@ function toggleTheme() {
 }
 
 // --- 1. HONOURS ---
-const openHonorKeys = new Set();
 function normalizeHonor(h) {
   if (!Array.isArray(h.chapters)) {
     const tot = Math.max(1, parseInt(h.total || 1, 10)), dc = Math.min(tot, Math.max(0, parseInt(h.done || 0, 10)));
@@ -693,7 +646,6 @@ function addCourse() {
 }
 
 // --- 3. AI TOOLS ---
-let activeLinkFilter = 'all';
 function setLinkFilter(cat, btn) {
   activeLinkFilter = cat;
   document.querySelectorAll('#linkFilterPills .pill-filter').forEach(b => b.classList.remove('active'));
@@ -734,7 +686,6 @@ function addCustomLink() {
 }
 
 // --- 4. PRIVATE VAULT ---
-let privateUnlocked = false;
 function switchPrivSubTab(mode) {
   document.getElementById('privSubDiary').style.display = mode === 'diary' ? 'block' : 'none';
   document.getElementById('privSubMoney').style.display = mode === 'money' ? 'block' : 'none';
@@ -897,7 +848,6 @@ function addRoutine() {
 function resetRoutineChecks() { appState.routines.forEach(r => r.done = false); saveState(); renderRoutine(); renderDashboard(); showToast(t('savedMsg')); }
 
 // --- 6. GOALS ---
-const goalFreeNoteEl = document.getElementById('goalFreeNote');
 goalFreeNoteEl.addEventListener('input', () => {
   appState.goalNote = goalFreeNoteEl.value;
   clearTimeout(noteSaveTimer);
@@ -936,7 +886,6 @@ function addGoal() {
 }
 
 // --- 7. CALENDAR ---
-let calYear = new Date().getFullYear(), calMonth = new Date().getMonth(), selectedDate = getTodayStr();
 function renderCalendar() {
   const mBn = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
   const mEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -1050,4 +999,59 @@ function importBackup(event) {
   reader.readAsText(file);
 }
 
+// --- BOOT AT VERY END (AFTER ALL VARIABLES & FUNCTIONS ARE READY) ---
 applyLanguage();
+
+if (auth) {
+  auth.onAuthStateChanged(async user => {
+    if (user) {
+      isOfflineMode = false; currentUser = user;
+      localStorage.setItem('hub_last_uid', user.uid);
+      localStorage.setItem('hub_last_email', user.email || '');
+      loadCachedState(); showAppUI(user.email);
+
+      if (navigator.onLine) await syncPendingIfAny();
+      else setSyncStatus(currentLang === 'bn' ? '📴 অফলাইন' : '📴 Offline', '#fbbf24');
+
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      unsubscribeSnapshot = db.collection('users').doc(user.uid).onSnapshot(doc => {
+        if (isSyncingPending || localStorage.getItem('hub_pending_sync') === 'true' || !navigator.onLine) return;
+        if (doc.exists && !doc.metadata.fromCache) {
+          const d = doc.data();
+          appState = {
+            honors: d.honors || [], completedHonors: d.completedHonors || [], courses: d.courses || [],
+            links: Array.isArray(d.links) ? d.links : [...defaultLinks], diary: d.diary || [],
+            money: d.money || [], privateItems: d.privateItems || [], pin: d.pin || '',
+            routines: d.routines || [], goals: d.goals || [], goalNote: d.goalNote || '',
+            calendar: d.calendar || {}, trash: Array.isArray(d.trash) ? d.trash : []
+          };
+          cleanupExpiredTrash();
+          localStorage.setItem('hub_cloud_cache', JSON.stringify(appState));
+          renderAll();
+          setSyncStatus(currentLang === 'bn' ? '☁️ অনলাইনে সেভ' : '☁️ Saved', '#4ade80');
+        } else if (!doc.metadata.fromCache) {
+          setSyncStatus(currentLang === 'bn' ? '☁️ প্রস্তুত' : '☁️ Ready', '#4ade80');
+        }
+      }, () => setSyncStatus(currentLang === 'bn' ? '📴 অফলাইন ক্যাশ' : '📴 Cached', '#fbbf24'));
+    } else if (!isOfflineMode) {
+      if (!navigator.onLine && localStorage.getItem('hub_last_uid')) {
+        loadCachedState(); showAppUI(localStorage.getItem('hub_last_email') || 'Offline');
+        setSyncStatus(currentLang === 'bn' ? '📴 অফলাইন' : '📴 Offline', '#fbbf24');
+        return;
+      }
+      currentUser = null; localStorage.removeItem('hub_last_uid'); localStorage.removeItem('hub_last_email'); showAuthUI();
+    }
+  });
+}
+
+(function bootCachedSession() {
+  const lastUid = localStorage.getItem('hub_last_uid'), lastEmail = localStorage.getItem('hub_last_email');
+  if (lastUid) {
+    loadCachedState(); showAppUI(lastEmail || 'My Account');
+    setSyncStatus(navigator.onLine ? '🔄 সিঙ্ক...' : '📴 Offline', navigator.onLine ? '#38bdf8' : '#fbbf24');
+    setTimeout(() => {
+      const sb = document.getElementById('mobileSyncBadge');
+      if (sb && sb.textContent.includes('🔄')) setSyncStatus(navigator.onLine ? '☁️ সংযুক্ত' : '📴 Offline', navigator.onLine ? '#4ade80' : '#fbbf24');
+    }, 4500);
+  }
+})();
