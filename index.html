@@ -11,36 +11,31 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 
-  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body>
 
   <div id="toastBox" class="toast-box"></div>
 
-  <!-- SAFE DELETE MODAL (PASSWORD + 30s COUNTDOWN) -->
+  <!-- SAFE DELETE MODAL -->
   <div id="deleteModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-icon">🛡️</div>
       <h3 id="delModalTitle">নিরাপদ ডিলিট নিশ্চিতকরণ</h3>
       <div class="modal-target-name" id="delTargetLabel"></div>
-      <p id="delModalHint" style="font-size:0.82rem; color:var(--muted);"></p>
-
+      <p id="delModalHint" style="font-size:0.82rem; color:var(--muted);">PIN দিন ও ৩০ সেকেন্ড অপেক্ষা করুন।</p>
       <div class="countdown-box">
         <div class="countdown-num" id="delCountdownNum">30s</div>
         <div class="progress-wrap" style="margin-top:0.4rem;">
           <div class="progress-fill" id="delCountdownBar" style="width:100%; background:var(--danger);"></div>
         </div>
       </div>
-
       <input type="password" id="delPassInput" inputmode="numeric" maxlength="12" placeholder="পাসওয়ার্ড / PIN লিখুন" style="text-align:center; letter-spacing:3px;" />
-
       <div class="modal-actions">
         <button class="btn btn-outline" onclick="closeDeleteModal()" id="delCancelBtn">বাতিল</button>
         <button class="btn btn-danger" id="delConfirmBtn" disabled onclick="confirmSafeDelete()">অপেক্ষা (30s)</button>
@@ -56,27 +51,27 @@
       </div>
       <div class="auth-logo">📚</div>
       <h1>My Personal Hub</h1>
-      <p class="sub" id="authSubtitle" data-i18n="authSubLogin"></p>
+      <p class="sub" id="authSubtitle" data-i18n="authSubLogin">আপনার পড়াশোনা ও জীবনের সব হিসাব ক্লাউডে সেভ রাখুন</p>
       <div id="setupBanner" class="setup-alert" style="display:none;">⚠️ Firebase Config missing.</div>
       <div class="input-group">
-        <label data-i18n="emailLabel"></label>
+        <label data-i18n="emailLabel">ইমেইল</label>
         <input type="email" id="authEmail" placeholder="example@gmail.com" />
       </div>
       <div class="input-group">
-        <label data-i18n="passLabel"></label>
-        <input type="password" id="authPass" data-i18n-ph="passPh" />
+        <label data-i18n="passLabel">পাসওয়ার্ড</label>
+        <input type="password" id="authPass" data-i18n-ph="passPh" placeholder="কমপক্ষে ৬ অক্ষর" />
       </div>
       <div class="auth-error" id="authError"></div>
-      <button class="btn btn-primary-grad" style="width:100%;" id="authSubmitBtn" onclick="handleAuth()"></button>
+      <button class="btn btn-primary-grad" style="width:100%;" id="authSubmitBtn" onclick="handleAuth()">লগইন করুন</button>
       <div class="auth-switch">
-        <span id="authSwitchText"></span>
-        <a onclick="toggleAuthMode()" id="authSwitchLink"></a>
+        <span id="authSwitchText">নতুন অ্যাকাউন্ট খুলতে চান?</span>
+        <a onclick="toggleAuthMode()" id="authSwitchLink">সাইন আপ করুন</a>
       </div>
       <div class="auth-switch" style="margin-top:0.45rem;">
-        <a onclick="resetPassword()" style="font-size:0.82rem; color:var(--muted);" data-i18n="forgotPass"></a>
+        <a onclick="resetPassword()" style="font-size:0.82rem; color:var(--muted);" data-i18n="forgotPass">পাসওয়ার্ড ভুলে গেছেন?</a>
       </div>
-      <div class="auth-divider"><span data-i18n="orText"></span></div>
-      <button class="btn btn-outline" style="width:100%;" onclick="startOfflineMode()" data-i18n="offlineBtn"></button>
+      <div class="auth-divider"><span data-i18n="orText">অথবা</span></div>
+      <button class="btn btn-outline" style="width:100%;" onclick="startOfflineMode()" data-i18n="offlineBtn">অফলাইন মোডে ব্যবহার করুন</button>
     </div>
   </div>
 
@@ -86,7 +81,7 @@
       <span class="mob-logo-icon">📚</span>
       <div>
         <strong>My Hub</strong>
-        <span id="mobileSyncBadge" class="mob-sync">☁️</span>
+        <span id="mobileSyncBadge" class="mob-sync">☁️ সিঙ্ক</span>
       </div>
     </div>
     <div class="mob-actions">
@@ -108,19 +103,19 @@
             <p id="userEmailLabel"></p>
           </div>
         </div>
-        <span class="sync-pill" id="syncStatus">☁️</span>
+        <span class="sync-pill" id="syncStatus">☁️ সংযুক্ত</span>
       </div>
       <nav id="desktopNav" class="desktop-nav"></nav>
       <div class="sidebar-footer">
-        <button class="mini-btn" id="installAppDeskBtn" style="display:none; grid-column:span 2; color:#93c5fd;" onclick="triggerInstallApp()" data-i18n="installApp"></button>
+        <button class="mini-btn" id="installAppDeskBtn" style="display:none; grid-column:span 2; color:#93c5fd;" onclick="triggerInstallApp()" data-i18n="installApp">📲 অ্যাপ ইনস্টল করুন</button>
         <button class="mini-btn" onclick="toggleLang()" id="langBtn">🌐 English</button>
-        <button class="mini-btn" onclick="toggleTheme()" id="themeBtn">🌙 Dark</button>
-        <button class="mini-btn" onclick="exportBackup()" data-i18n="backupBtn"></button>
+        <button class="mini-btn" onclick="toggleTheme()" id="themeBtn">🌙 ডার্ক</button>
+        <button class="mini-btn" onclick="exportBackup()" data-i18n="backupBtn">⬇️ ব্যাকআপ</button>
         <label class="mini-btn" style="cursor:pointer;">
-          <span data-i18n="restoreBtn"></span>
+          <span data-i18n="restoreBtn">⬆️ রিস্টোর</span>
           <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
         </label>
-        <button class="mini-btn logout-mini" onclick="logoutUser()" data-i18n="logoutBtn"></button>
+        <button class="mini-btn logout-mini" onclick="logoutUser()" data-i18n="logoutBtn">🚪 লগআউট</button>
       </div>
     </aside>
 
@@ -131,47 +126,47 @@
         <div class="hero-banner">
           <div>
             <span class="hero-date" id="todayText"></span>
-            <h2 id="greetingText"></h2>
-            <p data-i18n="heroSub"></p>
+            <h2 id="greetingText">স্বাগতম! 👋</h2>
+            <p data-i18n="heroSub">আপনার আজকের পড়াশোনা ও কাজের সংক্ষিপ্ত চিত্র</p>
           </div>
           <div class="hero-quick-btns">
             <button class="hero-pill-btn" onclick="switchTab('links')">🤖 AI Tools</button>
-            <button class="hero-pill-btn" onclick="switchTab('routine')" data-i18n="quickRoutine"></button>
-            <button class="hero-pill-btn" onclick="switchTab('calendar')" data-i18n="quickEvent"></button>
+            <button class="hero-pill-btn" onclick="switchTab('routine')" data-i18n="quickRoutine">+ রুটিন</button>
+            <button class="hero-pill-btn" onclick="switchTab('calendar')" data-i18n="quickEvent">+ ইভেন্ট</button>
           </div>
         </div>
 
         <div class="stats-grid">
           <div class="stat-card" onclick="switchTab('honors')">
             <div class="stat-icon icon-indigo">🎓</div>
-            <div><span data-i18n="statHonors"></span><h3 id="dashHonors">0</h3></div>
+            <div><span data-i18n="statHonors">অনার্স সাবজেক্ট</span><h3 id="dashHonors">0</h3></div>
           </div>
           <div class="stat-card" onclick="switchTab('courses')">
             <div class="stat-icon icon-cyan">💻</div>
-            <div><span data-i18n="statCourses"></span><h3 id="dashCourses">0</h3></div>
+            <div><span data-i18n="statCourses">অনলাইন কোর্স</span><h3 id="dashCourses">0</h3></div>
           </div>
           <div class="stat-card" onclick="switchTab('routine')">
             <div class="stat-icon icon-amber">⏰</div>
-            <div><span data-i18n="statRoutine"></span><h3 id="dashRoutine">0%</h3></div>
+            <div><span data-i18n="statRoutine">আজকের রুটিন</span><h3 id="dashRoutine">0%</h3></div>
           </div>
           <div class="stat-card" onclick="switchTab('goals')">
             <div class="stat-icon icon-green">🎯</div>
-            <div><span data-i18n="statGoals"></span><h3 id="dashGoals">0</h3></div>
+            <div><span data-i18n="statGoals">পার্সোনাল গোলস</span><h3 id="dashGoals">0</h3></div>
           </div>
         </div>
 
         <div class="dash-two-col">
           <div class="card">
             <div class="card-head">
-              <h3 data-i18n="upcomingEvents"></h3>
-              <button class="link-btn" onclick="switchTab('calendar')" data-i18n="viewAll"></button>
+              <h3 data-i18n="upcomingEvents">📅 আসন্ন ক্যালেন্ডার ইভেন্ট</h3>
+              <button class="link-btn" onclick="switchTab('calendar')" data-i18n="viewAll">সব দেখুন →</button>
             </div>
             <div id="dashEvents" class="item-list"></div>
           </div>
           <div class="card">
             <div class="card-head">
-              <h3 data-i18n="todayRoutine"></h3>
-              <button class="link-btn" onclick="switchTab('routine')" data-i18n="manage"></button>
+              <h3 data-i18n="todayRoutine">⏰ আজকের ডেইলি রুটিন</h3>
+              <button class="link-btn" onclick="switchTab('routine')" data-i18n="manage">ম্যানেজ →</button>
             </div>
             <div id="dashRoutineList" class="item-list"></div>
           </div>
@@ -181,33 +176,33 @@
       <!-- 2. HONOURS -->
       <section id="tab-honors" class="tab-section">
         <div class="page-title">
-          <div><h2 data-i18n="honTitle"></h2><p class="page-sub" data-i18n="honSub"></p></div>
+          <div><h2 data-i18n="honTitle">🎓 Honours Subject Tracker</h2><p class="page-sub" data-i18n="honSub">চলমান ও শেষ হওয়া অনার্স সাবজেক্ট এবং অধ্যায় ট্র্যাক করুন</p></div>
         </div>
         <div class="hon-sub-tabs">
           <button class="hon-tab-btn active" id="honTabRunningBtn" onclick="switchHonSubTab('running')">
-            📖 <span data-i18n="runningTab"></span> (<span id="honRunCount">0</span>)
+            📖 <span data-i18n="runningTab">চলমান</span> (<span id="honRunCount">0</span>)
           </button>
           <button class="hon-tab-btn" id="honTabCompletedBtn" onclick="switchHonSubTab('completed')">
-            ✅ <span data-i18n="completedTab"></span> (<span id="honCompCount">0</span>)
+            ✅ <span data-i18n="completedTab">শেষ হওয়া</span> (<span id="honCompCount">0</span>)
           </button>
         </div>
 
         <div id="honRunningSection">
           <div class="card compact-card">
             <div class="card-head" style="margin-bottom:0.6rem;">
-              <h3 data-i18n="addRunSubTitle"></h3>
-              <button class="btn btn-outline btn-sm" onclick="toggleBox('honFormBody', this)" data-i18n="hideBtn"></button>
+              <h3 data-i18n="addRunSubTitle">নতুন চলমান সাবজেক্ট</h3>
+              <button class="btn btn-outline btn-sm" onclick="toggleBox('honFormBody', this)" data-i18n="hideBtn">লুকান ▲</button>
             </div>
             <div id="honFormBody">
               <div class="form-grid compact-grid">
-                <input type="text" id="honSubject" data-i18n-ph="honSubPh" />
-                <input type="text" id="honCode" data-i18n-ph="honCodePh" />
-                <input type="number" id="honTotal" data-i18n-ph="honTotalPh" min="1" />
+                <input type="text" id="honSubject" data-i18n-ph="honSubPh" placeholder="সাবজেক্টের নাম" />
+                <input type="text" id="honCode" data-i18n-ph="honCodePh" placeholder="কোর্স কোড / বর্ষ" />
+                <input type="number" id="honTotal" data-i18n-ph="honTotalPh" placeholder="মোট অধ্যায় (নাম না লিখলে)" min="1" />
               </div>
               <div style="margin-bottom:0.75rem;">
-                <textarea id="honChapters" style="min-height:85px;" data-i18n-ph="honChapPh"></textarea>
+                <textarea id="honChapters" style="min-height:85px;" data-i18n-ph="honChapPh" placeholder="অধ্যায়গুলোর নাম লিখুন (প্রতি লাইনে একটি করে)..."></textarea>
               </div>
-              <button class="btn btn-primary-grad btn-sm" onclick="addHonor()" data-i18n="saveSubBtn"></button>
+              <button class="btn btn-primary-grad btn-sm" onclick="addHonor()" data-i18n="saveSubBtn">সাবজেক্ট ও অধ্যায় সেভ করুন</button>
             </div>
           </div>
           <div id="honorsList" class="item-list"></div>
@@ -215,25 +210,25 @@
 
         <div id="honCompletedSection" style="display:none;">
           <div class="card compact-card">
-            <h3 data-i18n="addCompTitle"></h3>
+            <h3 data-i18n="addCompTitle">✅ শেষ হওয়া সাবজেক্ট লিখে রাখুন</h3>
             <div class="form-grid compact-grid">
               <select id="compYear">
                 <option value="1st Year">1st Year</option><option value="2nd Year">2nd Year</option>
-                <option value="3rd Year">3rd Year</option><option value="4th Year">4th Year</option><option value="Other">Other</option>
+                <option value="3rd Year">3rd Year</option><option value="4th Year">4th Year</option><option value="Other">অন্যান্য</option>
               </select>
-              <input type="text" id="compSubject" data-i18n-ph="compSubPh" />
-              <input type="text" id="compCode" data-i18n-ph="compCodePh" />
-              <input type="text" id="compResult" data-i18n-ph="compResPh" />
+              <input type="text" id="compSubject" data-i18n-ph="compSubPh" placeholder="শেষ হওয়া সাবজেক্টের নাম" />
+              <input type="text" id="compCode" data-i18n-ph="compCodePh" placeholder="কোর্স কোড (ঐচ্ছিক)" />
+              <input type="text" id="compResult" data-i18n-ph="compResPh" placeholder="গ্রেড / পয়েন্ট (যেমন: A+)" />
             </div>
-            <button class="btn btn-primary-grad btn-sm" onclick="addCompletedHonor()" data-i18n="saveBtn"></button>
+            <button class="btn btn-primary-grad btn-sm" onclick="addCompletedHonor()" data-i18n="saveBtn">সেভ করুন</button>
           </div>
           <div class="card">
             <div class="card-head">
-              <h3 data-i18n="compListTitle"></h3>
+              <h3 data-i18n="compListTitle">সম্পন্ন সাবজেক্টের তালিকা</h3>
               <select id="compYearFilter" style="width:auto;" onchange="renderCompletedHonors()">
-                <option value="all">All Years</option><option value="1st Year">1st Year</option>
+                <option value="all">সব বর্ষ</option><option value="1st Year">1st Year</option>
                 <option value="2nd Year">2nd Year</option><option value="3rd Year">3rd Year</option>
-                <option value="4th Year">4th Year</option><option value="Other">Other</option>
+                <option value="4th Year">4th Year</option><option value="Other">অন্যান্য</option>
               </select>
             </div>
             <div id="completedHonorsList" class="item-list"></div>
@@ -244,59 +239,59 @@
       <!-- 3. ONLINE COURSES -->
       <section id="tab-courses" class="tab-section">
         <div class="page-title">
-          <div><h2 data-i18n="courseTitle"></h2><p class="page-sub" data-i18n="courseSub"></p></div>
-          <button class="btn btn-primary-grad btn-sm" onclick="toggleBox('courseFormCard')" data-i18n="newCourseBtn"></button>
+          <div><h2 data-i18n="courseTitle">💻 Online Course Tracker</h2><p class="page-sub" data-i18n="courseSub">অনলাইন কোর্সের ক্লাস কতদূর শেষ হলো দেখুন</p></div>
+          <button class="btn btn-primary-grad btn-sm" onclick="toggleBox('courseFormCard')" data-i18n="newCourseBtn">+ নতুন কোর্স</button>
         </div>
         <div id="courseFormCard" class="card compact-card" style="display:none;">
           <div class="card-head" style="margin-bottom:0.65rem;">
-            <h3 data-i18n="newCourseTitle"></h3>
-            <button class="link-btn" onclick="toggleBox('courseFormCard')" data-i18n="closeBtn"></button>
+            <h3 data-i18n="newCourseTitle">নতুন অনলাইন কোর্স</h3>
+            <button class="link-btn" onclick="toggleBox('courseFormCard')" data-i18n="closeBtn">বন্ধ ✕</button>
           </div>
           <div class="course-compact-form">
             <div class="two-col-mini">
-              <input type="text" id="courseName" data-i18n-ph="courseNamePh" />
-              <input type="text" id="coursePlatform" data-i18n-ph="coursePlatPh" />
+              <input type="text" id="courseName" data-i18n-ph="courseNamePh" placeholder="কোর্সের নাম" />
+              <input type="text" id="coursePlatform" data-i18n-ph="coursePlatPh" placeholder="প্ল্যাটফর্ম (YouTube)" />
             </div>
             <div class="two-col-mini">
-              <input type="number" id="courseTotal" data-i18n-ph="courseTotalPh" min="1" />
-              <input type="number" id="courseDone" data-i18n-ph="courseDonePh" min="0" />
+              <input type="number" id="courseTotal" data-i18n-ph="courseTotalPh" placeholder="মোট ক্লাস" min="1" />
+              <input type="number" id="courseDone" data-i18n-ph="courseDonePh" placeholder="দেখা হয়েছে" min="0" />
             </div>
-            <input type="url" id="courseLink" data-i18n-ph="courseLinkPh" />
-            <button class="btn btn-primary-grad btn-sm" onclick="addCourse()" data-i18n="saveCourseBtn"></button>
+            <input type="url" id="courseLink" data-i18n-ph="courseLinkPh" placeholder="কোর্স লিংক (ঐচ্ছিক)" />
+            <button class="btn btn-primary-grad btn-sm" onclick="addCourse()" data-i18n="saveCourseBtn">কোর্স সেভ করুন</button>
           </div>
         </div>
         <div id="coursesList" class="item-list"></div>
       </section>
 
-      <!-- 4. AI TOOLS & WEBSITES -->
+      <!-- 4. AI TOOLS -->
       <section id="tab-links" class="tab-section">
         <div class="page-title">
-          <div><h2 data-i18n="linksTitle"></h2><p class="page-sub" data-i18n="linksSub"></p></div>
-          <button class="btn btn-primary-grad btn-sm" onclick="toggleBox('linkFormCard')" data-i18n="newLinkBtn"></button>
+          <div><h2 data-i18n="linksTitle">🤖 AI Tools ও ওয়েবসাইট</h2><p class="page-sub" data-i18n="linksSub">এক ক্লিকেই আপনার প্রয়োজনীয় AI টুলস ও ওয়েবসাইটে যান</p></div>
+          <button class="btn btn-primary-grad btn-sm" onclick="toggleBox('linkFormCard')" data-i18n="newLinkBtn">+ নতুন লিংক</button>
         </div>
         <div id="linkFormCard" class="card compact-card" style="display:none;">
           <div class="card-head" style="margin-bottom:0.65rem;">
-            <h3 data-i18n="addLinkTitle"></h3>
-            <button class="link-btn" onclick="toggleBox('linkFormCard')" data-i18n="closeBtn"></button>
+            <h3 data-i18n="addLinkTitle">নতুন টুল / ওয়েবসাইট যোগ করুন</h3>
+            <button class="link-btn" onclick="toggleBox('linkFormCard')" data-i18n="closeBtn">বন্ধ ✕</button>
           </div>
           <div class="course-compact-form">
             <div class="two-col-mini">
-              <input type="text" id="linkName" data-i18n-ph="linkNamePh" />
+              <input type="text" id="linkName" data-i18n-ph="linkNamePh" placeholder="নাম (যেমন: ChatGPT)" />
               <select id="linkCat">
                 <option value="AI Tools">🤖 AI Tools</option><option value="Study">📚 Study / NU</option>
-                <option value="Tools">🛠️ Tools / Code</option><option value="Other">🌐 Other</option>
+                <option value="Tools">🛠️ Tools / Code</option><option value="Other">🌐 অন্যান্য</option>
               </select>
             </div>
-            <input type="url" id="linkUrl" data-i18n-ph="linkUrlPh" />
-            <button class="btn btn-primary-grad btn-sm" onclick="addCustomLink()" data-i18n="saveLinkBtn"></button>
+            <input type="url" id="linkUrl" data-i18n-ph="linkUrlPh" placeholder="লিংক (https://chatgpt.com)" />
+            <button class="btn btn-primary-grad btn-sm" onclick="addCustomLink()" data-i18n="saveLinkBtn">লিংক সেভ করুন</button>
           </div>
         </div>
         <div class="filter-pills" id="linkFilterPills">
-          <button class="pill-filter active" onclick="setLinkFilter('all', this)" data-i18n="allFilter"></button>
+          <button class="pill-filter active" onclick="setLinkFilter('all', this)" data-i18n="allFilter">সবগুলো</button>
           <button class="pill-filter" onclick="setLinkFilter('AI Tools', this)">🤖 AI Tools</button>
           <button class="pill-filter" onclick="setLinkFilter('Study', this)">📚 Study / NU</button>
           <button class="pill-filter" onclick="setLinkFilter('Tools', this)">🛠️ Tools</button>
-          <button class="pill-filter" onclick="setLinkFilter('Other', this)">🌐 Other</button>
+          <button class="pill-filter" onclick="setLinkFilter('Other', this)">🌐 অন্যান্য</button>
         </div>
         <div id="linksGrid" class="links-grid"></div>
       </section>
@@ -304,45 +299,45 @@
       <!-- 5. PRIVATE VAULT -->
       <section id="tab-private" class="tab-section">
         <div class="page-title">
-          <div><h2 data-i18n="privTitle"></h2><p class="page-sub" data-i18n="privSub"></p></div>
+          <div><h2 data-i18n="privTitle">🔒 Private Vault</h2><p class="page-sub" data-i18n="privSub">আপনার পিন-সুরক্ষিত ডায়েরি, টাকার হিসাব ও গোপন তথ্য</p></div>
           <div style="display:flex; gap:0.45rem;">
-            <button class="btn btn-outline btn-sm" id="changePinBtn" style="display:none;" onclick="changePin()" data-i18n="chgPinBtn"></button>
-            <button class="btn btn-danger btn-sm" id="lockNowBtn" style="display:none;" onclick="lockPrivate()" data-i18n="lockBtn"></button>
+            <button class="btn btn-outline btn-sm" id="changePinBtn" style="display:none;" onclick="changePin()" data-i18n="chgPinBtn">PIN বদলান</button>
+            <button class="btn btn-danger btn-sm" id="lockNowBtn" style="display:none;" onclick="lockPrivate()" data-i18n="lockBtn">🔒 লক করুন</button>
           </div>
         </div>
 
         <div id="privateLockedView" class="card lock-box">
           <div class="lock-icon">🔐</div>
-          <h3 id="pinTitle"></h3>
-          <p id="pinSubtitle" style="color:var(--muted); font-size:0.88rem;"></p>
+          <h3 id="pinTitle">প্রাইভেট ভল্ট আনলক করুন</h3>
+          <p id="pinSubtitle" style="color:var(--muted); font-size:0.88rem;">ভিতরে যেতে আপনার গোপন PIN দিন।</p>
           <input type="password" id="pinInput" maxlength="12" inputmode="numeric" placeholder="••••" />
-          <button class="btn btn-primary-grad" style="width:100%;" onclick="handlePinSubmit()" id="pinSubmitBtn"></button>
+          <button class="btn btn-primary-grad" style="width:100%;" onclick="handlePinSubmit()" id="pinSubmitBtn">আনলক করুন</button>
         </div>
 
         <div id="privateUnlockedView" style="display:none;">
           <div class="priv-sub-tabs">
-            <button class="hon-tab-btn active" id="privTabDiary" onclick="switchPrivSubTab('diary')" data-i18n="tabDiary"></button>
-            <button class="hon-tab-btn" id="privTabMoney" onclick="switchPrivSubTab('money')" data-i18n="tabMoney"></button>
-            <button class="hon-tab-btn" id="privTabNotes" onclick="switchPrivSubTab('notes')" data-i18n="tabSecret"></button>
+            <button class="hon-tab-btn active" id="privTabDiary" onclick="switchPrivSubTab('diary')" data-i18n="tabDiary">📔 ডায়েরি</button>
+            <button class="hon-tab-btn" id="privTabMoney" onclick="switchPrivSubTab('money')" data-i18n="tabMoney">💰 টাকার হিসাব</button>
+            <button class="hon-tab-btn" id="privTabNotes" onclick="switchPrivSubTab('notes')" data-i18n="tabSecret">🔑 গোপন তথ্য</button>
           </div>
 
           <div id="privSubDiary">
             <div class="card compact-card">
-              <h3 data-i18n="writeDiaryTitle"></h3>
+              <h3 data-i18n="writeDiaryTitle">📔 আজকের ডায়েরি লিখুন</h3>
               <div class="course-compact-form">
                 <div class="two-col-mini">
                   <input type="date" id="diaryDate" />
                   <select id="diaryMood">
-                    <option value="😊 Happy">😊 Happy / ভালো</option>
-                    <option value="🔥 Motivated">🔥 Motivated</option>
-                    <option value="😌 Calm">😌 Calm / শান্ত</option>
-                    <option value="😔 Sad">😔 Sad / মন খারাপ</option>
-                    <option value="😴 Tired">😴 Tired / ক্লান্ত</option>
+                    <option value="😊 ভালো">😊 ভালো / Happy</option>
+                    <option value="🔥 মোটিভেটেড">🔥 মোটিভেটেড</option>
+                    <option value="😌 শান্ত">😌 শান্ত / Calm</option>
+                    <option value="😔 মন খারাপ">😔 মন খারাপ / Sad</option>
+                    <option value="😴 ক্লান্ত">😴 ক্লান্ত / Tired</option>
                   </select>
                 </div>
-                <input type="text" id="diaryTitle" data-i18n-ph="diaryTitlePh" />
-                <textarea id="diaryText" style="min-height:110px;" data-i18n-ph="diaryTextPh"></textarea>
-                <button class="btn btn-primary-grad btn-sm" onclick="addDiaryEntry()" data-i18n="saveDiaryBtn"></button>
+                <input type="text" id="diaryTitle" data-i18n-ph="diaryTitlePh" placeholder="শিরোনাম (যেমন: আজকের দিনটি)" />
+                <textarea id="diaryText" style="min-height:110px;" data-i18n-ph="diaryTextPh" placeholder="আপনার মনের কথা বা সারাদিনের ঘটনা লিখুন..."></textarea>
+                <button class="btn btn-primary-grad btn-sm" onclick="addDiaryEntry()" data-i18n="saveDiaryBtn">ডায়েরি সেভ করুন</button>
               </div>
             </div>
             <div id="diaryList" class="item-list"></div>
@@ -350,30 +345,30 @@
 
           <div id="privSubMoney" style="display:none;">
             <div class="stats-grid three-cols">
-              <div class="stat-card"><div class="stat-icon icon-green">↓</div><div><span data-i18n="totIncome"></span><h3 id="moneyIncome" style="color:var(--success);">৳ 0</h3></div></div>
-              <div class="stat-card"><div class="stat-icon icon-red">↑</div><div><span data-i18n="totExpense"></span><h3 id="moneyExpense" style="color:var(--danger);">৳ 0</h3></div></div>
-              <div class="stat-card"><div class="stat-icon icon-indigo">৳</div><div><span data-i18n="curBalance"></span><h3 id="moneyBalance">৳ 0</h3></div></div>
+              <div class="stat-card"><div class="stat-icon icon-green">↓</div><div><span data-i18n="totIncome">মোট আয়</span><h3 id="moneyIncome" style="color:var(--success);">৳ 0</h3></div></div>
+              <div class="stat-card"><div class="stat-icon icon-red">↑</div><div><span data-i18n="totExpense">মোট ব্যয়</span><h3 id="moneyExpense" style="color:var(--danger);">৳ 0</h3></div></div>
+              <div class="stat-card"><div class="stat-icon icon-indigo">৳</div><div><span data-i18n="curBalance">বর্তমান ব্যালেন্স</span><h3 id="moneyBalance">৳ 0</h3></div></div>
             </div>
             <div class="card compact-card">
-              <h3 data-i18n="addMoneyTitle"></h3>
+              <h3 data-i18n="addMoneyTitle">নতুন হিসাব লিখুন</h3>
               <div class="form-grid compact-grid">
                 <select id="moneyType">
-                  <option value="expense" data-i18n="expOpt"></option>
-                  <option value="income" data-i18n="incOpt"></option>
+                  <option value="expense" data-i18n="expOpt">ব্যয় / খরচ (-)</option>
+                  <option value="income" data-i18n="incOpt">আয় / জমা (+)</option>
                 </select>
-                <input type="number" id="moneyAmount" data-i18n-ph="moneyAmtPh" min="1" />
-                <input type="text" id="moneyDesc" data-i18n-ph="moneyDescPh" />
+                <input type="number" id="moneyAmount" data-i18n-ph="moneyAmtPh" placeholder="টাকার পরিমাণ (৳)" min="1" />
+                <input type="text" id="moneyDesc" data-i18n-ph="moneyDescPh" placeholder="বিবরণ (খাবার, বই, টিউশনি)" />
                 <input type="date" id="moneyDate" />
               </div>
-              <button class="btn btn-primary-grad btn-sm" onclick="addMoney()" data-i18n="saveMoneyBtn"></button>
+              <button class="btn btn-primary-grad btn-sm" onclick="addMoney()" data-i18n="saveMoneyBtn">হিসাব সেভ করুন</button>
             </div>
             <div class="card">
               <div class="card-head">
-                <h3 data-i18n="txListTitle"></h3>
+                <h3 data-i18n="txListTitle">লেনদেনের তালিকা</h3>
                 <select id="moneyFilter" style="width:auto;" onchange="renderMoney()">
-                  <option value="all" data-i18n="filterAll"></option>
-                  <option value="income" data-i18n="filterInc"></option>
-                  <option value="expense" data-i18n="filterExp"></option>
+                  <option value="all" data-i18n="filterAll">সব দেখুন</option>
+                  <option value="income" data-i18n="filterInc">শুধু আয়</option>
+                  <option value="expense" data-i18n="filterExp">শুধু ব্যয়</option>
                 </select>
               </div>
               <div id="moneyList" class="item-list"></div>
@@ -382,13 +377,13 @@
 
           <div id="privSubNotes" style="display:none;">
             <div class="card compact-card">
-              <h3 data-i18n="addSecTitle"></h3>
+              <h3 data-i18n="addSecTitle">নতুন গোপন তথ্য যোগ করুন</h3>
               <div class="form-grid compact-grid">
-                <input type="text" id="privTitle" data-i18n-ph="secTitlePh" />
-                <input type="text" id="privSecret" data-i18n-ph="secValPh" />
+                <input type="text" id="privTitle" data-i18n-ph="secTitlePh" placeholder="শিরোনাম (যেমন: Reg No / bKash)" />
+                <input type="text" id="privSecret" data-i18n-ph="secValPh" placeholder="গোপন তথ্য / নম্বর / পাসওয়ার্ড" />
               </div>
-              <input type="text" id="privNote" data-i18n-ph="secNotePh" style="margin-bottom:0.75rem;" />
-              <button class="btn btn-primary-grad btn-sm" onclick="addPrivateItem()" data-i18n="saveSecBtn"></button>
+              <input type="text" id="privNote" data-i18n-ph="secNotePh" placeholder="অতিরিক্ত নোট (ঐচ্ছিক)" style="margin-bottom:0.75rem;" />
+              <button class="btn btn-primary-grad btn-sm" onclick="addPrivateItem()" data-i18n="saveSecBtn">গোপন তথ্য সেভ করুন</button>
             </div>
             <div id="privateList" class="item-list"></div>
           </div>
@@ -398,16 +393,16 @@
       <!-- 6. ROUTINE -->
       <section id="tab-routine" class="tab-section">
         <div class="page-title">
-          <div><h2 data-i18n="routTitle"></h2><p class="page-sub" data-i18n="routSub"></p></div>
-          <button class="btn btn-outline btn-sm" onclick="resetRoutineChecks()" data-i18n="resetRoutBtn"></button>
+          <div><h2 data-i18n="routTitle">⏰ Daily Routine Tracker</h2><p class="page-sub" data-i18n="routSub">প্রতিদিনের পড়ার ও কাজের রুটিন চেকলিস্ট</p></div>
+          <button class="btn btn-outline btn-sm" onclick="resetRoutineChecks()" data-i18n="resetRoutBtn">🔄 নতুন দিনের রিসেট</button>
         </div>
         <div class="card compact-card">
-          <h3 data-i18n="addRoutTitle"></h3>
+          <h3 data-i18n="addRoutTitle">রুটিনে নতুন সময় যোগ করুন</h3>
           <div class="form-grid compact-grid">
-            <input type="text" id="routTime" data-i18n-ph="routTimePh" />
-            <input type="text" id="routTask" data-i18n-ph="routTaskPh" />
+            <input type="text" id="routTime" data-i18n-ph="routTimePh" placeholder="সময় (যেমন: সকাল ৬:৩০)" />
+            <input type="text" id="routTask" data-i18n-ph="routTaskPh" placeholder="কাজ বা বিষয়" />
           </div>
-          <button class="btn btn-primary-grad btn-sm" onclick="addRoutine()" data-i18n="addRoutBtn"></button>
+          <button class="btn btn-primary-grad btn-sm" onclick="addRoutine()" data-i18n="addRoutBtn">রুটিন যোগ করুন</button>
         </div>
         <div id="routineList" class="item-list"></div>
       </section>
@@ -415,60 +410,60 @@
       <!-- 7. GOALS -->
       <section id="tab-goals" class="tab-section">
         <div class="page-title">
-          <div><h2 data-i18n="goalsTitle"></h2><p class="page-sub" data-i18n="goalsSub"></p></div>
+          <div><h2 data-i18n="goalsTitle">🎯 Personal Goals Note</h2><p class="page-sub" data-i18n="goalsSub">আপনার ছোট-বড় লক্ষ্য ও ভবিষ্যৎ পরিকল্পনা</p></div>
         </div>
         <div class="card compact-card">
-          <h3 data-i18n="addGoalTitle"></h3>
+          <h3 data-i18n="addGoalTitle">নতুন লক্ষ্য (Goal) যোগ করুন</h3>
           <div class="form-grid compact-grid">
-            <input type="text" id="goalTitle" data-i18n-ph="goalPh" />
+            <input type="text" id="goalTitle" data-i18n-ph="goalPh" placeholder="লক্ষ্য (যেমন: 3.50+ CGPA)" />
             <select id="goalCat">
               <option value="Study">Study</option><option value="Skill">Skill</option>
               <option value="Career">Career</option><option value="Personal">Personal</option>
             </select>
             <input type="date" id="goalDate" />
           </div>
-          <button class="btn btn-primary-grad btn-sm" onclick="addGoal()" data-i18n="saveGoalBtn"></button>
+          <button class="btn btn-primary-grad btn-sm" onclick="addGoal()" data-i18n="saveGoalBtn">গোল সেভ করুন</button>
         </div>
         <div id="goalsList" class="item-list" style="margin-bottom:1.15rem;"></div>
         <div class="card">
           <div class="card-head">
-            <h3 data-i18n="lifeNoteTitle"></h3>
-            <span id="goalSaveBadge" class="badge" style="display:none;" data-i18n="savedBadge"></span>
+            <h3 data-i18n="lifeNoteTitle">📝 পার্সোনাল গোলস ও লাইফ নোট</h3>
+            <span id="goalSaveBadge" class="badge" style="display:none;" data-i18n="savedBadge">সেভ হয়েছে ✓</span>
           </div>
-          <textarea id="goalFreeNote" data-i18n-ph="goalNotePh"></textarea>
+          <textarea id="goalFreeNote" data-i18n-ph="goalNotePh" placeholder="আপনার জীবনের বড় লক্ষ্য বা পরিকল্পনা লিখুন... (অটো সেভ)"></textarea>
         </div>
       </section>
 
       <!-- 8. CALENDAR -->
       <section id="tab-calendar" class="tab-section">
         <div class="page-title">
-          <div><h2 data-i18n="calTitle"></h2><p class="page-sub" data-i18n="calSub"></p></div>
+          <div><h2 data-i18n="calTitle">📅 Calendar Tracker</h2><p class="page-sub" data-i18n="calSub">পরীক্ষার তারিখ, অ্যাসাইনমেন্ট ও রিমাইন্ডার</p></div>
         </div>
         <div class="card">
           <div class="cal-header">
-            <button class="btn btn-outline btn-sm" onclick="changeMonth(-1)" data-i18n="prevMonth"></button>
+            <button class="btn btn-outline btn-sm" onclick="changeMonth(-1)" data-i18n="prevMonth">◀ আগের মাস</button>
             <h3 id="calMonthYear" style="margin:0;"></h3>
-            <button class="btn btn-outline btn-sm" onclick="changeMonth(1)" data-i18n="nextMonth"></button>
+            <button class="btn btn-outline btn-sm" onclick="changeMonth(1)" data-i18n="nextMonth">পরের মাস ▶</button>
           </div>
           <div class="cal-grid" id="calGrid"></div>
         </div>
         <div class="card">
-          <h3 id="selectedDateHeading"></h3>
+          <h3 id="selectedDateHeading">ইভেন্টসমূহ</h3>
           <div class="form-grid compact-grid">
-            <input type="text" id="calEventTitle" data-i18n-ph="calEvPh" />
+            <input type="text" id="calEventTitle" data-i18n-ph="calEvPh" placeholder="ইভেন্ট / পরীক্ষার নাম" />
             <select id="calEventType">
               <option value="Exam">Exam</option><option value="Assignment">Assignment</option><option value="Reminder">Reminder</option>
             </select>
           </div>
-          <button class="btn btn-primary-grad btn-sm" onclick="addCalEvent()" data-i18n="saveEvBtn"></button>
+          <button class="btn btn-primary-grad btn-sm" onclick="addCalEvent()" data-i18n="saveEvBtn">এই তারিখে সেভ করুন</button>
           <div id="calEventsList" class="item-list" style="margin-top:1rem;"></div>
         </div>
       </section>
 
-      <!-- 9. 30-DAY CLOUD TRASH -->
+      <!-- 9. TRASH -->
       <section id="tab-trash" class="tab-section">
         <div class="page-title">
-          <div><h2 data-i18n="trashTitle"></h2><p class="page-sub" data-i18n="trashSub"></p></div>
+          <div><h2 data-i18n="trashTitle">🗑️ রিসাইকেল বিন (৩০ দিন)</h2><p class="page-sub" data-i18n="trashSub">ডিলিট করা ডেটা ৩০ দিন পর্যন্ত ক্লাউডে সেভ থাকে — এখান থেকে রিস্টোর করতে পারবেন</p></div>
         </div>
         <div id="trashList" class="item-list"></div>
       </section>
@@ -478,36 +473,40 @@
 
   <!-- MOBILE BOTTOM NAVIGATION -->
   <nav id="bottomNav" class="bottom-nav">
-    <button class="bnav-btn active" data-tab="home" onclick="switchTab('home')"><span class="bnav-icon">🏠</span><span data-i18n="bnavHome"></span></button>
-    <button class="bnav-btn" data-tab="honors" onclick="switchTab('honors')"><span class="bnav-icon">🎓</span><span data-i18n="bnavHonors"></span></button>
-    <button class="bnav-btn" data-tab="links" onclick="switchTab('links')"><span class="bnav-icon">🤖</span><span data-i18n="bnavLinks"></span></button>
-    <button class="bnav-btn" data-tab="routine" onclick="switchTab('routine')"><span class="bnav-icon">⏰</span><span data-i18n="bnavRoutine"></span></button>
-    <button class="bnav-btn" onclick="toggleMoreDrawer()"><span class="bnav-icon">☰</span><span data-i18n="bnavMore"></span></button>
+    <button class="bnav-btn active" data-tab="home" onclick="switchTab('home')"><span class="bnav-icon">🏠</span><span data-i18n="bnavHome">হোম</span></button>
+    <button class="bnav-btn" data-tab="honors" onclick="switchTab('honors')"><span class="bnav-icon">🎓</span><span data-i18n="bnavHonors">অনার্স</span></button>
+    <button class="bnav-btn" data-tab="links" onclick="switchTab('links')"><span class="bnav-icon">🤖</span><span data-i18n="bnavLinks">AI / সাইট</span></button>
+    <button class="bnav-btn" data-tab="routine" onclick="switchTab('routine')"><span class="bnav-icon">⏰</span><span data-i18n="bnavRoutine">রুটিন</span></button>
+    <button class="bnav-btn" onclick="toggleMoreDrawer()"><span class="bnav-icon">☰</span><span data-i18n="bnavMore">আরও</span></button>
   </nav>
 
-  <!-- MOBILE SLIDE-UP DRAWER -->
+  <!-- MOBILE DRAWER -->
   <div id="moreBackdrop" class="more-backdrop" onclick="closeMoreDrawer()"></div>
   <div id="moreDrawer" class="more-drawer">
     <div class="drawer-handle"></div>
     <div class="drawer-user">
       <strong id="drawerEmail">User</strong>
-      <button class="btn btn-outline btn-sm" onclick="closeMoreDrawer()" data-i18n="closeBtn"></button>
+      <button class="btn btn-outline btn-sm" onclick="closeMoreDrawer()" data-i18n="closeBtn">বন্ধ ✕</button>
     </div>
     <div class="drawer-grid">
-      <button class="drawer-item" onclick="switchTab('private'); closeMoreDrawer();"><span>🔒</span><span data-i18n="drPrivate"></span></button>
-      <button class="drawer-item" onclick="switchTab('courses'); closeMoreDrawer();"><span>💻</span><span data-i18n="drCourses"></span></button>
-      <button class="drawer-item" onclick="switchTab('goals'); closeMoreDrawer();"><span>🎯</span><span data-i18n="drGoals"></span></button>
-      <button class="drawer-item" onclick="switchTab('calendar'); closeMoreDrawer();"><span>📅</span><span data-i18n="drCalendar"></span></button>
-      <button class="drawer-item" onclick="switchTab('trash'); closeMoreDrawer();"><span>🗑️</span><span data-i18n="drTrash"></span></button>
-      <button class="drawer-item" onclick="exportBackup(); closeMoreDrawer();"><span>⬇️</span><span data-i18n="drBackup"></span></button>
+      <button class="drawer-item" onclick="switchTab('private'); closeMoreDrawer();"><span>🔒</span><span data-i18n="drPrivate">প্রাইভেট ভল্ট</span></button>
+      <button class="drawer-item" onclick="switchTab('courses'); closeMoreDrawer();"><span>💻</span><span data-i18n="drCourses">অনলাইন কোর্স</span></button>
+      <button class="drawer-item" onclick="switchTab('goals'); closeMoreDrawer();"><span>🎯</span><span data-i18n="drGoals">পার্সোনাল গোলস</span></button>
+      <button class="drawer-item" onclick="switchTab('calendar'); closeMoreDrawer();"><span>📅</span><span data-i18n="drCalendar">ক্যালেন্ডার</span></button>
+      <button class="drawer-item" onclick="switchTab('trash'); closeMoreDrawer();"><span>🗑️</span><span data-i18n="drTrash">Trash (৩০ দিন)</span></button>
+      <button class="drawer-item" onclick="exportBackup(); closeMoreDrawer();"><span>⬇️</span><span data-i18n="drBackup">ব্যাকআপ নিন</span></button>
       <label class="drawer-item" style="cursor:pointer; grid-column:span 2;">
-        <span>⬆️</span><span data-i18n="drRestore"></span>
+        <span>⬆️</span><span data-i18n="drRestore">রিস্টোর করুন</span>
         <input type="file" accept=".json" style="display:none;" onchange="importBackup(event); closeMoreDrawer();" />
       </label>
     </div>
-    <button class="btn btn-danger" style="width:100%; margin-top:0.85rem;" onclick="closeMoreDrawer(); logoutUser();" data-i18n="logoutBtn"></button>
+    <button class="btn btn-danger" style="width:100%; margin-top:0.85rem;" onclick="closeMoreDrawer(); logoutUser();" data-i18n="logoutBtn">🚪 লগআউট</button>
   </div>
 
-  <script src="app.js?v=10"></script>
+  <!-- Firebase SDKs at bottom for instant mobile load -->
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
