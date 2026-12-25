@@ -7,22 +7,22 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>My Personal Hub | Cloud Edition</title>
 
-  <!-- Modern Google Fonts (English + Bangla) -->
+  <!-- Favicon & App Icon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 19c0-2 1.5-3 3.5-3H31v32H21.5c-2 0-3.5 1-3.5 2V19zm28 0c0-2-1.5-3-3.5-3H33v32h9.5c2 0 3.5 1 3.5 2V19z' fill='%23ffffff' opacity='0.95'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M18 19c0-2 1.5-3 3.5-3H31v32H21.5c-2 0-3.5 1-3.5 2V19zm28 0c0-2-1.5-3-3.5-3H33v32h9.5c2 0 3.5 1 3.5 2V19z' fill='%23ffffff'/%3E%3C/svg%3E" />
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- CSS File -->
   <link rel="stylesheet" href="style.css" />
 
-  <!-- Firebase Compat SDKs (v13.5.1) -->
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
 </head>
 <body>
 
-  <!-- Toast Notification -->
   <div id="toastBox" class="toast-box"></div>
 
   <!-- AUTH SCREEN -->
@@ -31,10 +31,7 @@
       <div class="auth-logo">📚</div>
       <h1>My Personal Hub</h1>
       <p class="sub" id="authSubtitle">আপনার পড়াশোনা ও জীবনের সব হিসাব ক্লাউডে সেভ রাখুন</p>
-
-      <div id="setupBanner" class="setup-alert" style="display:none;">
-        ⚠️ এখনো <strong>Firebase Config</strong> বসানো হয়নি।
-      </div>
+      <div id="setupBanner" class="setup-alert" style="display:none;">⚠️ Firebase Config সেট করা নেই।</div>
 
       <div class="input-group">
         <label>ইমেইল</label>
@@ -44,11 +41,9 @@
         <label>পাসওয়ার্ড</label>
         <input type="password" id="authPass" placeholder="কমপক্ষে ৬ অক্ষর" />
       </div>
-
       <div class="auth-error" id="authError"></div>
 
       <button class="btn btn-primary-grad" style="width:100%;" id="authSubmitBtn" onclick="handleAuth()">লগইন করুন</button>
-
       <div class="auth-switch">
         <span id="authSwitchText">নতুন অ্যাকাউন্ট খুলতে চান?</span>
         <a onclick="toggleAuthMode()" id="authSwitchLink">সাইন আপ করুন</a>
@@ -56,9 +51,7 @@
       <div class="auth-switch" style="margin-top:0.45rem;">
         <a onclick="resetPassword()" style="font-size:0.82rem; color:var(--muted);">পাসওয়ার্ড ভুলে গেছেন?</a>
       </div>
-
       <div class="auth-divider"><span>অথবা</span></div>
-
       <button class="btn btn-outline" style="width:100%;" onclick="startOfflineMode()">অফলাইন মোডে ব্যবহার করুন</button>
     </div>
   </div>
@@ -73,6 +66,7 @@
       </div>
     </div>
     <div class="mob-actions">
+      <button class="icon-circle-btn" onclick="switchTab('links')" title="AI Tools">🤖</button>
       <button class="icon-circle-btn" onclick="toggleTheme()" id="mobileThemeBtn" title="Theme">🌙</button>
       <button class="icon-circle-btn" onclick="exportBackup()" title="Backup">⬇️</button>
     </div>
@@ -80,7 +74,6 @@
 
   <!-- MAIN APP -->
   <div id="appWrapper" class="app-wrapper">
-    <!-- DESKTOP SIDEBAR -->
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-top">
@@ -97,19 +90,18 @@
 
       <div class="sidebar-footer">
         <button class="mini-btn" onclick="toggleTheme()" id="themeBtn">🌙 ডার্ক মোড</button>
-        <button class="mini-btn" onclick="exportBackup()">⬇️ ব্যাকআপ ডাউনলোড</button>
+        <button class="mini-btn" onclick="exportBackup()">⬇️ ব্যাকআপ</button>
         <label class="mini-btn" style="cursor:pointer;">
-          ⬆️ ব্যাকআপ রিস্টোর
+          ⬆️ রিস্টোর
           <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
         </label>
         <button class="mini-btn logout-mini" onclick="logoutUser()">🚪 লগআউট</button>
       </div>
     </aside>
 
-    <!-- MAIN CONTENT -->
     <main class="main-content">
 
-      <!-- 1. DASHBOARD -->
+      <!-- 1. DASHBOARD (NO MONEY SHOWN HERE) -->
       <section id="tab-home" class="tab-section active">
         <div class="hero-banner">
           <div>
@@ -118,40 +110,28 @@
             <p>আপনার আজকের পড়াশোনা ও কাজের সংক্ষিপ্ত চিত্র</p>
           </div>
           <div class="hero-quick-btns">
-            <button class="hero-pill-btn" onclick="switchTab('money')">+ টাকা</button>
+            <button class="hero-pill-btn" onclick="switchTab('links')">🤖 AI Tools</button>
             <button class="hero-pill-btn" onclick="switchTab('routine')">+ রুটিন</button>
-            <button class="hero-pill-btn" onclick="switchTab('calendar')">+ ইভেন্ট</button>
+            <button class="hero-pill-btn" onclick="switchTab('private')">🔒 প্রাইভেট</button>
           </div>
         </div>
 
         <div class="stats-grid">
-          <div class="stat-card" onclick="switchTab('money')">
-            <div class="stat-icon icon-green">৳</div>
-            <div>
-              <span>বর্তমান ব্যালেন্স</span>
-              <h3 id="dashBalance">৳ 0</h3>
-            </div>
-          </div>
           <div class="stat-card" onclick="switchTab('honors')">
             <div class="stat-icon icon-indigo">🎓</div>
-            <div>
-              <span>অনার্স সাবজেক্ট</span>
-              <h3 id="dashHonors">0 টি</h3>
-            </div>
+            <div><span>অনার্স সাবজেক্ট</span><h3 id="dashHonors">0 টি</h3></div>
           </div>
           <div class="stat-card" onclick="switchTab('courses')">
             <div class="stat-icon icon-cyan">💻</div>
-            <div>
-              <span>অনলাইন কোর্স</span>
-              <h3 id="dashCourses">0 টি</h3>
-            </div>
+            <div><span>অনলাইন কোর্স</span><h3 id="dashCourses">0 টি</h3></div>
           </div>
           <div class="stat-card" onclick="switchTab('routine')">
             <div class="stat-icon icon-amber">⏰</div>
-            <div>
-              <span>আজকের রুটিন</span>
-              <h3 id="dashRoutine">0%</h3>
-            </div>
+            <div><span>আজকের রুটিন</span><h3 id="dashRoutine">0%</h3></div>
+          </div>
+          <div class="stat-card" onclick="switchTab('private')">
+            <div class="stat-icon icon-red">🔒</div>
+            <div><span>প্রাইভেট ভল্ট</span><h3 style="font-size:1.02rem;">ডায়েরি • টাকা</h3></div>
           </div>
         </div>
 
@@ -163,7 +143,6 @@
             </div>
             <div id="dashEvents" class="item-list"></div>
           </div>
-
           <div class="card">
             <div class="card-head">
               <h3>⏰ আজকের ডেইলি রুটিন</h3>
@@ -179,11 +158,10 @@
         <div class="page-title">
           <div>
             <h2>🎓 Honours Subject Tracker</h2>
-            <p class="page-sub">চলমান ও শেষ হওয়া অনার্স সাবজেক্ট আলাদাভাবে ট্র্যাক করুন</p>
+            <p class="page-sub">চলমান ও শেষ হওয়া অনার্স সাবজেক্ট এবং অধ্যায় ট্র্যাক করুন</p>
           </div>
         </div>
 
-        <!-- Sub Tabs -->
         <div class="hon-sub-tabs">
           <button class="hon-tab-btn active" id="honTabRunningBtn" onclick="switchHonSubTab('running')">
             📖 চলমান (<span id="honRunCount">0</span>)
@@ -193,29 +171,31 @@
           </button>
         </div>
 
-        <!-- Running Subjects -->
-   <!-- Running Subjects -->
         <div id="honRunningSection">
-          <div class="card">
-            <h3>নতুন চলমান সাবজেক্ট যোগ করুন</h3>
-            <div class="form-grid">
-              <input type="text" id="honSubject" placeholder="সাবজেক্টের নাম (যেমন: Microeconomics)" />
-              <input type="text" id="honCode" placeholder="কোর্স কোড / বর্ষ (যেমন: 2nd Year)" />
-              <input type="number" id="honTotal" placeholder="মোট অধ্যায় সংখ্যা (যদি নাম না লিখেন)" min="1" />
+          <div class="card compact-card">
+            <div class="card-head" style="margin-bottom:0.6rem;">
+              <h3>নতুন চলমান সাবজেক্ট</h3>
+              <button class="btn btn-outline btn-sm" onclick="toggleBox('honFormBody', this)">লুকান ▲</button>
             </div>
-            <div style="margin-bottom:0.9rem;">
-              <textarea id="honChapters" style="min-height:105px;" placeholder="অধ্যায়গুলোর নাম লিখুন (প্রতি লাইনে একটি করে):&#10;অধ্যায় ১: চাহিদা ও যোগান&#10;অধ্যায় ২: ভোক্তার আচরণ&#10;অধ্যায় ৩: উৎপাদন তত্ত্ব"></textarea>
+            <div id="honFormBody">
+              <div class="form-grid compact-grid">
+                <input type="text" id="honSubject" placeholder="সাবজেক্টের নাম" />
+                <input type="text" id="honCode" placeholder="কোর্স কোড / বর্ষ" />
+                <input type="number" id="honTotal" placeholder="মোট অধ্যায় (নাম না লিখলে)" min="1" />
+              </div>
+              <div style="margin-bottom:0.75rem;">
+                <textarea id="honChapters" style="min-height:85px;" placeholder="অধ্যায়গুলোর নাম লিখুন (প্রতি লাইনে একটি করে):&#10;অধ্যায় ১: ...&#10;অধ্যায় ২: ..."></textarea>
+              </div>
+              <button class="btn btn-primary-grad btn-sm" onclick="addHonor()">সাবজেক্ট ও অধ্যায় সেভ করুন</button>
             </div>
-            <button class="btn btn-primary-grad" onclick="addHonor()">সাবজেক্ট ও অধ্যায় সেভ করুন</button>
           </div>
           <div id="honorsList" class="item-list"></div>
         </div>
 
-        <!-- Completed Subjects -->
         <div id="honCompletedSection" style="display:none;">
-          <div class="card">
+          <div class="card compact-card">
             <h3>✅ শেষ হওয়া সাবজেক্ট লিখে রাখুন</h3>
-            <div class="form-grid">
+            <div class="form-grid compact-grid">
               <select id="compYear">
                 <option value="1st Year">1st Year</option>
                 <option value="2nd Year">2nd Year</option>
@@ -225,11 +205,10 @@
               </select>
               <input type="text" id="compSubject" placeholder="শেষ হওয়া সাবজেক্টের নাম" />
               <input type="text" id="compCode" placeholder="কোর্স কোড (ঐচ্ছিক)" />
-              <input type="text" id="compResult" placeholder="গ্রেড / পয়েন্ট / নোট (যেমন: A+ বা 3.75)" />
+              <input type="text" id="compResult" placeholder="গ্রেড / পয়েন্ট (যেমন: A+)" />
             </div>
-            <button class="btn btn-primary-grad" onclick="addCompletedHonor()">শেষ হওয়া সাবজেক্ট সেভ করুন</button>
+            <button class="btn btn-primary-grad btn-sm" onclick="addCompletedHonor()">সেভ করুন</button>
           </div>
-
           <div class="card">
             <div class="card-head">
               <h3>সম্পন্ন সাবজেক্টের তালিকা</h3>
@@ -247,111 +226,187 @@
         </div>
       </section>
 
-      <!-- 3. ONLINE COURSES -->
+      <!-- 3. ONLINE COURSES (COMPACT) -->
       <section id="tab-courses" class="tab-section">
         <div class="page-title">
           <div>
             <h2>💻 Online Course Tracker</h2>
-            <p class="page-sub">অনলাইন কোর্সের ক্লাস ও ভিডিও কতদূর শেষ হলো দেখুন</p>
+            <p class="page-sub">অনলাইন কোর্সের ক্লাস কতদূর শেষ হলো দেখুন</p>
           </div>
+          <button class="btn btn-primary-grad btn-sm" onclick="toggleBox('courseFormCard')">+ নতুন কোর্স</button>
         </div>
-        <div class="card">
-          <h3>নতুন অনলাইন কোর্স যোগ করুন</h3>
-          <div class="form-grid">
-            <input type="text" id="courseName" placeholder="কোর্সের নাম" />
-            <input type="text" id="coursePlatform" placeholder="প্ল্যাটফর্ম (YouTube / Ostad)" />
-            <input type="number" id="courseTotal" placeholder="মোট ক্লাস/ভিডিও" min="1" />
-            <input type="number" id="courseDone" placeholder="দেখা হয়েছে" min="0" />
+
+        <div id="courseFormCard" class="card compact-card" style="display:none;">
+          <div class="card-head" style="margin-bottom:0.65rem;">
+            <h3>নতুন অনলাইন কোর্স</h3>
+            <button class="link-btn" onclick="toggleBox('courseFormCard')">বন্ধ ✕</button>
+          </div>
+          <div class="course-compact-form">
+            <div class="two-col-mini">
+              <input type="text" id="courseName" placeholder="কোর্সের নাম" />
+              <input type="text" id="coursePlatform" placeholder="প্ল্যাটফর্ম (YouTube)" />
+            </div>
+            <div class="two-col-mini">
+              <input type="number" id="courseTotal" placeholder="মোট ক্লাস" min="1" />
+              <input type="number" id="courseDone" placeholder="দেখা হয়েছে" min="0" />
+            </div>
             <input type="url" id="courseLink" placeholder="কোর্স লিংক (ঐচ্ছিক)" />
+            <button class="btn btn-primary-grad btn-sm" onclick="addCourse()">কোর্স সেভ করুন</button>
           </div>
-          <button class="btn btn-primary-grad" onclick="addCourse()">কোর্স যোগ করুন</button>
         </div>
+
         <div id="coursesList" class="item-list"></div>
       </section>
 
-      <!-- 4. TAKAR HESAP -->
-      <section id="tab-money" class="tab-section">
+      <!-- 4. AI TOOLS & WEBSITES -->
+      <section id="tab-links" class="tab-section">
         <div class="page-title">
           <div>
-            <h2>💰 টাকার হিসাব (Takar Hesap)</h2>
-            <p class="page-sub">প্রতিদিনের আয়, খরচ ও বর্তমান ব্যালেন্সের সম্পূর্ণ হিসাব</p>
+            <h2>🤖 AI Tools ও ওয়েবসাইট</h2>
+            <p class="page-sub">এক ক্লিকেই আপনার প্রয়োজনীয় AI টুলস ও ওয়েবসাইটে যান</p>
+          </div>
+          <button class="btn btn-primary-grad btn-sm" onclick="toggleBox('linkFormCard')">+ নতুন লিংক</button>
+        </div>
+
+        <div id="linkFormCard" class="card compact-card" style="display:none;">
+          <div class="card-head" style="margin-bottom:0.65rem;">
+            <h3>নতুন টুল / ওয়েবসাইট যোগ করুন</h3>
+            <button class="link-btn" onclick="toggleBox('linkFormCard')">বন্ধ ✕</button>
+          </div>
+          <div class="course-compact-form">
+            <div class="two-col-mini">
+              <input type="text" id="linkName" placeholder="নাম (যেমন: ChatGPT)" />
+              <select id="linkCat">
+                <option value="AI Tools">🤖 AI Tools</option>
+                <option value="Study">📚 Study / NU</option>
+                <option value="Tools">🛠️ Tools / Code</option>
+                <option value="Other">🌐 অন্যান্য</option>
+              </select>
+            </div>
+            <input type="url" id="linkUrl" placeholder="লিংক (যেমন: https://chatgpt.com)" />
+            <button class="btn btn-primary-grad btn-sm" onclick="addCustomLink()">লিংক সেভ করুন</button>
           </div>
         </div>
 
-        <div class="stats-grid three-cols">
-          <div class="stat-card">
-            <div class="stat-icon icon-green">↓</div>
-            <div><span>মোট আয়</span><h3 id="moneyIncome" style="color:var(--success);">৳ 0</h3></div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon icon-red">↑</div>
-            <div><span>মোট ব্যয়</span><h3 id="moneyExpense" style="color:var(--danger);">৳ 0</h3></div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon icon-indigo">৳</div>
-            <div><span>অবশিষ্ট ব্যালেন্স</span><h3 id="moneyBalance">৳ 0</h3></div>
-          </div>
+        <div class="filter-pills" id="linkFilterPills">
+          <button class="pill-filter active" onclick="setLinkFilter('all', this)">সবগুলো</button>
+          <button class="pill-filter" onclick="setLinkFilter('AI Tools', this)">🤖 AI Tools</button>
+          <button class="pill-filter" onclick="setLinkFilter('Study', this)">📚 Study / NU</button>
+          <button class="pill-filter" onclick="setLinkFilter('Tools', this)">🛠️ Tools</button>
+          <button class="pill-filter" onclick="setLinkFilter('Other', this)">🌐 অন্যান্য</button>
         </div>
 
-        <div class="card">
-          <h3>নতুন হিসাব লিখুন</h3>
-          <div class="form-grid">
-            <select id="moneyType">
-              <option value="expense">ব্যয় / খরচ (-)</option>
-              <option value="income">আয় / জমা (+)</option>
-            </select>
-            <input type="number" id="moneyAmount" placeholder="টাকার পরিমাণ (৳)" min="1" />
-            <input type="text" id="moneyDesc" placeholder="বিবরণ (খাবার, বই, টিউশনি)" />
-            <input type="date" id="moneyDate" />
-          </div>
-          <button class="btn btn-primary-grad" onclick="addMoney()">হিসাব সেভ করুন</button>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h3>লেনদেনের তালিকা</h3>
-            <select id="moneyFilter" style="width:auto;" onchange="renderMoney()">
-              <option value="all">সব দেখুন</option>
-              <option value="income">শুধু আয়</option>
-              <option value="expense">শুধু ব্যয়</option>
-            </select>
-          </div>
-          <div id="moneyList" class="item-list"></div>
-        </div>
+        <div id="linksGrid" class="links-grid"></div>
       </section>
 
-      <!-- 5. PRIVATE INFO -->
+      <!-- 5. PRIVATE VAULT (DIARY + MONEY + SECRET NOTES) -->
       <section id="tab-private" class="tab-section">
         <div class="page-title">
           <div>
-            <h2>🔒 Private Information Note</h2>
-            <p class="page-sub">আপনার গোপন পিন-সুরক্ষিত ব্যক্তিগত নোটস</p>
+            <h2>🔒 Private Vault</h2>
+            <p class="page-sub">আপনার পিন-সুরক্ষিত ডায়েরি, টাকার হিসাব ও গোপন তথ্য</p>
           </div>
-          <button class="btn btn-outline btn-sm" id="lockNowBtn" style="display:none;" onclick="lockPrivate()">🔒 লক করুন</button>
+          <div style="display:flex; gap:0.45rem;">
+            <button class="btn btn-outline btn-sm" id="changePinBtn" style="display:none;" onclick="changePin()">PIN বদলান</button>
+            <button class="btn btn-danger btn-sm" id="lockNowBtn" style="display:none;" onclick="lockPrivate()">🔒 লক করুন</button>
+          </div>
         </div>
 
         <div id="privateLockedView" class="card lock-box">
           <div class="lock-icon">🔐</div>
-          <h3 id="pinTitle">প্রাইভেট নোট আনলক করুন</h3>
+          <h3 id="pinTitle">প্রাইভেট ভল্ট আনলক করুন</h3>
           <p id="pinSubtitle" style="color:var(--muted); font-size:0.88rem;"></p>
           <input type="password" id="pinInput" maxlength="8" inputmode="numeric" placeholder="••••" />
           <button class="btn btn-primary-grad" style="width:100%;" onclick="handlePinSubmit()" id="pinSubmitBtn">আনলক করুন</button>
         </div>
 
         <div id="privateUnlockedView" style="display:none;">
-          <div class="card">
-            <h3>নতুন প্রাইভেট তথ্য যোগ করুন</h3>
-            <div class="form-grid">
-              <input type="text" id="privTitle" placeholder="শিরোনাম (যেমন: Reg No / bKash)" />
-              <input type="text" id="privSecret" placeholder="গোপন তথ্য / নম্বর / পাসওয়ার্ড" />
+          <div class="priv-sub-tabs">
+            <button class="hon-tab-btn active" id="privTabDiary" onclick="switchPrivSubTab('diary')">📔 ডায়েরি</button>
+            <button class="hon-tab-btn" id="privTabMoney" onclick="switchPrivSubTab('money')">💰 টাকার হিসাব</button>
+            <button class="hon-tab-btn" id="privTabNotes" onclick="switchPrivSubTab('notes')">🔑 গোপন তথ্য</button>
+          </div>
+
+          <!-- A. DIARY -->
+          <div id="privSubDiary">
+            <div class="card compact-card">
+              <h3>📔 আজকের ডায়েরি লিখুন</h3>
+              <div class="course-compact-form">
+                <div class="two-col-mini">
+                  <input type="date" id="diaryDate" />
+                  <select id="diaryMood">
+                    <option value="😊 ভালো">😊 ভালো</option>
+                    <option value="🔥 মোটিভেটেড">🔥 মোটিভেটেড</option>
+                    <option value="😌 শান্ত">😌 শান্ত</option>
+                    <option value="😔 মন খারাপ">😔 মন খারাপ</option>
+                    <option value="😴 ক্লান্ত">😴 ক্লান্ত</option>
+                  </select>
+                </div>
+                <input type="text" id="diaryTitle" placeholder="শিরোনাম (যেমন: আজকের দিনটি)" />
+                <textarea id="diaryText" style="min-height:110px;" placeholder="আপনার মনের কথা বা সারাদিনের ঘটনা এখানে লিখে রাখুন..."></textarea>
+                <button class="btn btn-primary-grad btn-sm" onclick="addDiaryEntry()">ডায়েরি সেভ করুন</button>
+              </div>
             </div>
-            <input type="text" id="privNote" placeholder="অতিরিক্ত নোট (ঐচ্ছিক)" style="margin-bottom:0.85rem;" />
-            <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
-              <button class="btn btn-primary-grad" onclick="addPrivateItem()">গোপন তথ্য সেভ করুন</button>
-              <button class="btn btn-outline" onclick="changePin()">PIN পরিবর্তন করুন</button>
+            <div id="diaryList" class="item-list"></div>
+          </div>
+
+          <!-- B. PRIVATE MONEY TRACKER -->
+          <div id="privSubMoney" style="display:none;">
+            <div class="stats-grid three-cols">
+              <div class="stat-card">
+                <div class="stat-icon icon-green">↓</div>
+                <div><span>মোট আয়</span><h3 id="moneyIncome" style="color:var(--success);">৳ 0</h3></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon icon-red">↑</div>
+                <div><span>মোট ব্যয়</span><h3 id="moneyExpense" style="color:var(--danger);">৳ 0</h3></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon icon-indigo">৳</div>
+                <div><span>বর্তমান ব্যালেন্স</span><h3 id="moneyBalance">৳ 0</h3></div>
+              </div>
+            </div>
+
+            <div class="card compact-card">
+              <h3>নতুন হিসাব লিখুন</h3>
+              <div class="form-grid compact-grid">
+                <select id="moneyType">
+                  <option value="expense">ব্যয় / খরচ (-)</option>
+                  <option value="income">আয় / জমা (+)</option>
+                </select>
+                <input type="number" id="moneyAmount" placeholder="টাকার পরিমাণ (৳)" min="1" />
+                <input type="text" id="moneyDesc" placeholder="বিবরণ (খাবার, বই, টিউশনি)" />
+                <input type="date" id="moneyDate" />
+              </div>
+              <button class="btn btn-primary-grad btn-sm" onclick="addMoney()">হিসাব সেভ করুন</button>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>লেনদেনের তালিকা</h3>
+                <select id="moneyFilter" style="width:auto;" onchange="renderMoney()">
+                  <option value="all">সব দেখুন</option>
+                  <option value="income">শুধু আয়</option>
+                  <option value="expense">শুধু ব্যয়</option>
+                </select>
+              </div>
+              <div id="moneyList" class="item-list"></div>
             </div>
           </div>
-          <div id="privateList" class="item-list"></div>
+
+          <!-- C. SECRET NOTES -->
+          <div id="privSubNotes" style="display:none;">
+            <div class="card compact-card">
+              <h3>নতুন গোপন তথ্য যোগ করুন</h3>
+              <div class="form-grid compact-grid">
+                <input type="text" id="privTitle" placeholder="শিরোনাম (যেমন: Reg No / bKash)" />
+                <input type="text" id="privSecret" placeholder="গোপন তথ্য / নম্বর / পাসওয়ার্ড" />
+              </div>
+              <input type="text" id="privNote" placeholder="অতিরিক্ত নোট (ঐচ্ছিক)" style="margin-bottom:0.75rem;" />
+              <button class="btn btn-primary-grad btn-sm" onclick="addPrivateItem()">গোপন তথ্য সেভ করুন</button>
+            </div>
+            <div id="privateList" class="item-list"></div>
+          </div>
         </div>
       </section>
 
@@ -364,13 +419,13 @@
           </div>
           <button class="btn btn-outline btn-sm" onclick="resetRoutineChecks()">🔄 নতুন দিনের রিসেট</button>
         </div>
-        <div class="card">
+        <div class="card compact-card">
           <h3>রুটিনে নতুন সময় যোগ করুন</h3>
-          <div class="form-grid">
+          <div class="form-grid compact-grid">
             <input type="text" id="routTime" placeholder="সময় (যেমন: সকাল ৬:৩০ - ৭:৩০)" />
             <input type="text" id="routTask" placeholder="কাজ বা বিষয়" />
           </div>
-          <button class="btn btn-primary-grad" onclick="addRoutine()">রুটিন যোগ করুন</button>
+          <button class="btn btn-primary-grad btn-sm" onclick="addRoutine()">রুটিন যোগ করুন</button>
         </div>
         <div id="routineList" class="item-list"></div>
       </section>
@@ -383,9 +438,9 @@
             <p class="page-sub">আপনার ছোট-বড় লক্ষ্য ও ভবিষ্যৎ পরিকল্পনা</p>
           </div>
         </div>
-        <div class="card">
+        <div class="card compact-card">
           <h3>নতুন লক্ষ্য (Goal) যোগ করুন</h3>
-          <div class="form-grid">
+          <div class="form-grid compact-grid">
             <input type="text" id="goalTitle" placeholder="লক্ষ্য (যেমন: 3.50+ CGPA)" />
             <select id="goalCat">
               <option value="Study">পড়াশোনা (Study)</option>
@@ -395,9 +450,9 @@
             </select>
             <input type="date" id="goalDate" />
           </div>
-          <button class="btn btn-primary-grad" onclick="addGoal()">গোল সেভ করুন</button>
+          <button class="btn btn-primary-grad btn-sm" onclick="addGoal()">গোল সেভ করুন</button>
         </div>
-        <div id="goalsList" class="item-list" style="margin-bottom:1.25rem;"></div>
+        <div id="goalsList" class="item-list" style="margin-bottom:1.15rem;"></div>
         <div class="card">
           <div class="card-head">
             <h3>📝 পার্সোনাল গোলস ও লাইফ নোট</h3>
@@ -425,7 +480,7 @@
         </div>
         <div class="card">
           <h3 id="selectedDateHeading">ইভেন্ট যোগ করুন</h3>
-          <div class="form-grid">
+          <div class="form-grid compact-grid">
             <input type="text" id="calEventTitle" placeholder="ইভেন্ট / পরীক্ষার নাম" />
             <select id="calEventType">
               <option value="Exam">পরীক্ষা (Exam)</option>
@@ -433,7 +488,7 @@
               <option value="Reminder">রিমাইন্ডার (Reminder)</option>
             </select>
           </div>
-          <button class="btn btn-primary-grad" onclick="addCalEvent()">এই তারিখে সেভ করুন</button>
+          <button class="btn btn-primary-grad btn-sm" onclick="addCalEvent()">এই তারিখে সেভ করুন</button>
           <div id="calEventsList" class="item-list" style="margin-top:1rem;"></div>
         </div>
       </section>
@@ -449,13 +504,13 @@
     <button class="bnav-btn" data-tab="honors" onclick="switchTab('honors')">
       <span class="bnav-icon">🎓</span><span>অনার্স</span>
     </button>
-    <button class="bnav-btn" data-tab="money" onclick="switchTab('money')">
-      <span class="bnav-icon">💰</span><span>টাকা</span>
+    <button class="bnav-btn" data-tab="links" onclick="switchTab('links')">
+      <span class="bnav-icon">🤖</span><span>AI / সাইট</span>
     </button>
     <button class="bnav-btn" data-tab="routine" onclick="switchTab('routine')">
       <span class="bnav-icon">⏰</span><span>রুটিন</span>
     </button>
-    <button class="bnav-btn" id="moreMenuBtn" onclick="toggleMoreDrawer()">
+    <button class="bnav-btn" onclick="toggleMoreDrawer()">
       <span class="bnav-icon">☰</span><span>আরও</span>
     </button>
   </nav>
@@ -466,11 +521,11 @@
     <div class="drawer-handle"></div>
     <div class="drawer-user">
       <strong id="drawerEmail">User</strong>
-      <button class="btn btn-outline btn-sm" onclick="closeMoreDrawer()">বন্ধ করুন ✕</button>
+      <button class="btn btn-outline btn-sm" onclick="closeMoreDrawer()">বন্ধ ✕</button>
     </div>
     <div class="drawer-grid">
+      <button class="drawer-item" onclick="switchTab('private'); closeMoreDrawer();"><span>🔒</span>প্রাইভেট (টাকা ও ডায়েরি)</button>
       <button class="drawer-item" onclick="switchTab('courses'); closeMoreDrawer();"><span>💻</span>অনলাইন কোর্স</button>
-      <button class="drawer-item" onclick="switchTab('private'); closeMoreDrawer();"><span>🔒</span>প্রাইভেট নোট</button>
       <button class="drawer-item" onclick="switchTab('goals'); closeMoreDrawer();"><span>🎯</span>পার্সোনাল গোলস</button>
       <button class="drawer-item" onclick="switchTab('calendar'); closeMoreDrawer();"><span>📅</span>ক্যালেন্ডার</button>
       <button class="drawer-item" onclick="exportBackup(); closeMoreDrawer();"><span>⬇️</span>ব্যাকআপ নিন</button>
@@ -482,7 +537,6 @@
     <button class="btn btn-danger" style="width:100%; margin-top:0.85rem;" onclick="closeMoreDrawer(); logoutUser();">🚪 লগআউট করুন</button>
   </div>
 
-  <!-- JavaScript File -->
   <script src="app.js"></script>
 </body>
 </html>
