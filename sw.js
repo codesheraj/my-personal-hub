@@ -1,57 +1,38 @@
-const CACHE_NAME = 'my-hub-v6';
-const APP_SHELL = [
-  './',
-  './index.html',
-  './style.css?v=6',
-  './app.js?v=6',
-  './manifest.json',
-  './icon.svg'
+const CACHE_NAME = 'my-hub-v9';
+const APP_SHELL = ['./', './index.html', './style.css?v=9', './app.js?v=9', './manifest.json', './icon.svg'];
+const EXTERNAL_SDK = [
+  'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js',
+  'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js',
+  'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js'
 ];
 
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL))
+self.addEventListener('install', e => {
+  e.waitUntil(
+    caches.open(CACHE_NAME).then(async c => {
+      await c.addAll(APP_SHELL);
+      await Promise.allSettled(EXTERNAL_SDK.map(u => c.add(u)));
+    })
   );
   self.skipWaiting();
 });
 
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    )
-  );
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))));
   self.clients.claim();
 });
 
-self.addEventListener('fetch', event => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  const u = new URL(e.request.url);
+  if (u.hostname.includes('firestore.googleapis.com') || u.hostname.includes('identitytoolkit.googleapis.com') || u.hostname.includes('securetoken.googleapis.com') || u.hostname.includes('firebaseio.com')) return;
 
-  const url = new URL(req.url);
-  if (
-    url.hostname.includes('firestore.googleapis.com') ||
-    url.hostname.includes('identitytoolkit.googleapis.com') ||
-    url.hostname.includes('securetoken.googleapis.com') ||
-    url.hostname.includes('firebaseio.com')
-  ) {
-    return;
-  }
-
-  event.respondWith(
-    fetch(req)
-      .then(res => {
-        if (res && (res.status === 200 || res.type === 'opaque')) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
-        }
-        return res;
-      })
-      .catch(() =>
-        caches.match(req).then(cached => {
-          if (cached) return cached;
-          if (req.mode === 'navigate') return caches.match('./index.html');
-        })
-      )
+  e.respondWith(
+    fetch(e.request).then(res => {
+      if (res && (res.status === 200 || res.type === 'opaque')) {
+        const cp = res.clone();
+        caches.open(CACHE_NAME).then(c => c.put(e.request, cp));
+      }
+      return res;
+    }).catch(() => caches.match(e.request).then(c => c || (e.request.mode === 'navigate' ? caches.match('./index.html') : undefined)))
   );
 });
