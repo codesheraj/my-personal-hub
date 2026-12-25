@@ -1,5 +1,5 @@
 // =========================================================================
-// Firebase Config + Safe Offline-First Sync + Bilingual (BN/EN)
+// Firebase Config + Safe Delete (PIN + 30s + 30-Day Trash) + Bilingual + Offline
 // =========================================================================
 const firebaseConfig = {
   apiKey: "AIzaSyDZrg7S8BuUa37bz2m3EcBTmk9ENANoxhU",
@@ -17,8 +17,7 @@ if ('serviceWorker' in navigator) {
 
 let deferredInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  deferredInstallPrompt = e;
+  e.preventDefault(); deferredInstallPrompt = e;
   document.getElementById('installAppMobBtn').style.display = 'flex';
   document.getElementById('installAppDeskBtn').style.display = 'block';
 });
@@ -58,10 +57,9 @@ const defaultLinks = [
 let appState = {
   honors: [], completedHonors: [], courses: [], links: [...defaultLinks],
   diary: [], money: [], privateItems: [], pin: '',
-  routines: [], goals: [], goalNote: '', calendar: {}
+  routines: [], goals: [], goalNote: '', calendar: {}, trash: []
 };
 
-// Bilingual [BN, EN] Dictionary
 let currentLang = localStorage.getItem('hub_lang') || 'bn';
 const L = {
   authSubLogin: ["আপনার পড়াশোনা ও জীবনের সব হিসাব ক্লাউডে সেভ রাখুন", "Save your studies, diary & life tracking in cloud"],
@@ -115,25 +113,21 @@ const L = {
   savedBadge: ["সেভ হয়েছে ✓", "Saved ✓"], goalNotePh: ["আপনার জীবনের বড় লক্ষ্য বা পরিকল্পনা লিখুন... (অটো সেভ)", "Write your life goals and plans here... (auto-saved)"],
   calTitle: ["📅 Calendar Tracker", "📅 Calendar Tracker"], calSub: ["পরীক্ষার তারিখ, অ্যাসাইনমেন্ট ও রিমাইন্ডার", "Exam dates, assignments & reminders"],
   prevMonth: ["◀ আগের মাস", "◀ Prev"], nextMonth: ["পরের মাস ▶", "Next ▶"], calEvPh: ["ইভেন্ট / পরীক্ষার নাম", "Event / Exam Name"], saveEvBtn: ["এই তারিখে সেভ করুন", "Save on Date"],
+  trashTitle: ["🗑️ রিসাইকেল বিন (৩০ দিন)", "🗑️ Cloud Trash (30 Days)"], trashSub: ["ডিলিট করা ডেটা ৩০ দিন পর্যন্ত ক্লাউডে সেভ থাকে — এখান থেকে রিস্টোর করতে পারবেন", "Deleted data stays saved in cloud for 30 days — restore anytime"],
   bnavHome: ["হোম", "Home"], bnavHonors: ["অনার্স", "Honours"], bnavLinks: ["AI / সাইট", "AI / Links"], bnavRoutine: ["রুটিন", "Routine"], bnavMore: ["আরও", "More"],
   drPrivate: ["প্রাইভেট ভল্ট", "Private Vault"], drCourses: ["অনলাইন কোর্স", "Online Courses"], drGoals: ["পার্সোনাল গোলস", "Personal Goals"],
-  drCalendar: ["ক্যালেন্ডার", "Calendar"], drBackup: ["ব্যাকআপ নিন", "Backup"], drRestore: ["রিস্টোর করুন", "Restore"],
+  drCalendar: ["ক্যালেন্ডার", "Calendar"], drTrash: ["Trash (৩০ দিন)", "Trash (30d)"], drBackup: ["ব্যাকআপ নিন", "Backup"], drRestore: ["রিস্টোর করুন", "Restore"],
   navHome: ["🏠 হোম ড্যাশবোর্ড", "🏠 Dashboard"], navHonors: ["🎓 অনার্স সাবজেক্ট", "🎓 Honours"], navCourses: ["💻 অনলাইন কোর্স", "💻 Courses"],
-  navLinks: ["🤖 AI Tools ও সাইট", "🤖 AI Tools"], navPrivate: ["🔒 প্রাইভেট ভল্ট", "🔒 Private Vault"], navRoutine: ["⏰ ডেইলি রুটিন", "⏰ Routine"],
-  navGoals: ["🎯 পার্সোনাল গোলস", "🎯 Goals"], navCalendar: ["📅 ক্যালেন্ডার", "📅 Calendar"],
+  navLinks: ["🤖 AI Tools ও সাইট", "🤖 AI Tools"], navRoutine: ["⏰ ডেইলি রুটিন", "⏰ Routine"],
+  navGoals: ["🎯 পার্সোনাল গোলস", "🎯 Goals"], navCalendar: ["📅 ক্যালেন্ডার", "📅 Calendar"], navPrivate: ["🔒 প্রাইভেট ভল্ট", "🔒 Private Vault"], navTrash: ["🗑️ Trash (৩০ দিন)", "🗑️ Trash (30d)"],
   delBtn: ["মুছুন", "Delete"], doneBtn: ["✓ শেষ", "✓ Done"], openBtn: ["ওপেন করুন ↗", "Open ↗"], viewBtn: ["👁️ দেখুন", "👁️ View"], hideEyeBtn: ["🙈 লুকান", "🙈 Hide"],
   installHint: ['ব্রাউজার মেনু (⋮) থেকে "Install App" দিন।', 'Tap browser menu (⋮) -> "Install App".'],
   installStarted: ["অ্যাপ ইনস্টল শুরু হয়েছে 📲", "Installing app 📲"],
-  savedMsg: ["সেভ হয়েছে ✓", "Saved ✓"], deletedMsg: ["মুছে ফেলা হয়েছে", "Deleted"]
+  savedMsg: ["সেভ হয়েছে ✓", "Saved ✓"], deletedMsg: ["৩০ দিনের জন্য Trash-এ পাঠানো হয়েছে 🗑️", "Moved to 30-day Cloud Trash 🗑️"]
 };
 
 function t(k) { return L[k] ? L[k][currentLang === 'en' ? 1 : 0] : k; }
-
-function toggleLang() {
-  currentLang = currentLang === 'bn' ? 'en' : 'bn';
-  localStorage.setItem('hub_lang', currentLang);
-  applyLanguage();
-}
+function toggleLang() { currentLang = currentLang === 'bn' ? 'en' : 'bn'; localStorage.setItem('hub_lang', currentLang); applyLanguage(); }
 
 function applyLanguage() {
   document.documentElement.lang = currentLang;
@@ -146,18 +140,12 @@ function applyLanguage() {
   document.getElementById('authSwitchText').textContent = isSignupMode ? t('haveAcc') : t('noAcc');
   document.getElementById('authSwitchLink').textContent = isSignupMode ? t('loginLink') : t('signUpLink');
   document.getElementById('authSubtitle').textContent = isSignupMode ? t('authSubSignup') : t('authSubLogin');
-  initHeader();
-  applyThemeIcons(document.body.classList.contains('dark'));
-  buildNav();
-  renderAll();
+  initHeader(); applyThemeIcons(document.body.classList.contains('dark')); buildNav(); renderAll();
 }
 
 function showToast(msg, isError = false) {
-  const box = document.getElementById('toastBox');
-  const el = document.createElement('div');
-  el.className = 'toast' + (isError ? ' error' : '');
-  el.textContent = msg;
-  box.appendChild(el);
+  const box = document.getElementById('toastBox'), el = document.createElement('div');
+  el.className = 'toast' + (isError ? ' error' : ''); el.textContent = msg; box.appendChild(el);
   setTimeout(() => el.remove(), 2700);
 }
 
@@ -182,8 +170,8 @@ function loadCachedState() {
   try {
     const cached = localStorage.getItem('hub_cloud_cache');
     if (cached) {
-      const parsed = JSON.parse(cached);
-      appState = { ...appState, ...parsed, links: Array.isArray(parsed.links) ? parsed.links : [...defaultLinks] };
+      const p = JSON.parse(cached);
+      appState = { ...appState, ...p, links: Array.isArray(p.links) ? p.links : [...defaultLinks], trash: Array.isArray(p.trash) ? p.trash : [] };
     }
   } catch {}
 }
@@ -208,20 +196,15 @@ async function saveState(silent = false) {
   } catch {
     localStorage.setItem('hub_pending_sync', 'true');
     setSyncStatus(currentLang === 'bn' ? '⏳ নেট পেলে সিঙ্ক' : '⏳ Pending Sync', '#fbbf24');
-    if (!silent) showToast(currentLang === 'bn' ? 'ফোনে সেভ হয়েছে! নেট এলে আপলোড হবে।' : 'Saved locally! Will sync when online.');
+    if (!silent) showToast(currentLang === 'bn' ? 'ফোনে সেভ হয়েছে! নেট এলে আপলোড হবে।' : 'Saved locally! Will sync online.');
   }
 }
 
 async function syncPendingIfAny() {
   if (!currentUser || !db || !navigator.onLine) return;
   if (localStorage.getItem('hub_pending_sync') === 'true') {
-    isSyncingPending = true;
-    loadCachedState();
-    await saveState(true);
-    isSyncingPending = false;
-    if (localStorage.getItem('hub_pending_sync') !== 'true') {
-      showToast(currentLang === 'bn' ? '🌐 নেট চালু! অফলাইনের ডেটা সেভ হয়েছে ✓' : '🌐 Online! Offline data synced ✓');
-    }
+    isSyncingPending = true; loadCachedState(); await saveState(true); isSyncingPending = false;
+    if (localStorage.getItem('hub_pending_sync') !== 'true') showToast(currentLang === 'bn' ? '🌐 নেট চালু! অফলাইনের ডেটা সেভ হয়েছে ✓' : '🌐 Online! Offline data synced ✓');
   }
 }
 
@@ -238,6 +221,218 @@ window.addEventListener('offline', () => {
     showToast(currentLang === 'bn' ? 'অফলাইন মোড: কাজ করতে থাকুন, নেট এলেই সিঙ্ক হবে' : 'Offline: changes saved locally');
   }
 });
+
+// =========================================================================
+// SAFE DELETE SYSTEM (PASSWORD + 30s COUNTDOWN + 30-DAY CLOUD TRASH)
+// =========================================================================
+let pendingDeleteAction = null;
+let delTimer = null;
+let delSecondsLeft = 30;
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+function cleanupExpiredTrash() {
+  if (!Array.isArray(appState.trash)) appState.trash = [];
+  const now = Date.now();
+  const before = appState.trash.length;
+  appState.trash = appState.trash.filter(item => item.expiresAt && item.expiresAt > now);
+  if (appState.trash.length !== before) saveState(true);
+}
+
+function requestSafeDelete(source, payload, displayLabel) {
+  pendingDeleteAction = { source, payload, displayLabel };
+  delSecondsLeft = 30;
+
+  const modal = document.getElementById('deleteModal');
+  const titleEl = document.getElementById('delModalTitle');
+  const targetEl = document.getElementById('delTargetLabel');
+  const hintEl = document.getElementById('delModalHint');
+  const passIn = document.getElementById('delPassInput');
+  const numEl = document.getElementById('delCountdownNum');
+  const barEl = document.getElementById('delCountdownBar');
+  const confirmBtn = document.getElementById('delConfirmBtn');
+
+  const isPermanent = source === 'trash_permanent';
+  titleEl.textContent = isPermanent
+    ? (currentLang === 'bn' ? '⚠️ স্থায়ীভাবে ডিলিট করুন' : '⚠️ Permanent Delete')
+    : (currentLang === 'bn' ? '🛡️ নিরাপদ ডিলিট নিশ্চিতকরণ' : '🛡️ Safe Delete Confirmation');
+
+  targetEl.textContent = displayLabel;
+
+  if (!appState.pin) {
+    hintEl.textContent = currentLang === 'bn'
+      ? 'ডিলিট করতে ৪+ ডিজিটের নতুন পাসওয়ার্ড/PIN সেট করুন এবং ৩০ সেকেন্ড অপেক্ষা করুন।'
+      : 'Set a 4+ digit Delete PIN/Password and wait 30 seconds.';
+    passIn.placeholder = currentLang === 'bn' ? 'নতুন PIN সেট করুন (৪+ সংখ্যা)' : 'Set new PIN (4+ digits)';
+  } else {
+    hintEl.textContent = isPermanent
+      ? (currentLang === 'bn' ? 'এটি চিরতরে মুছে যাবে! পাসওয়ার্ড দিন ও ৩০ সেকেন্ড অপেক্ষা করুন।' : 'Cannot be undone! Enter PIN & wait 30s.')
+      : (currentLang === 'bn' ? 'পাসওয়ার্ড দিন ও ৩০ সেকেন্ড অপেক্ষা করুন। মুছলে ৩০ দিন Trash-এ থাকবে।' : 'Enter PIN & wait 30s. Saved in Cloud Trash for 30 days.');
+    passIn.placeholder = currentLang === 'bn' ? 'আপনার পাসওয়ার্ড / PIN লিখুন' : 'Enter your PIN / Password';
+  }
+
+  document.getElementById('delCancelBtn').textContent = currentLang === 'bn' ? 'বাতিল' : 'Cancel';
+  passIn.value = '';
+  confirmBtn.disabled = true;
+  numEl.textContent = '30s';
+  barEl.style.width = '100%';
+  confirmBtn.textContent = currentLang === 'bn' ? 'অপেক্ষা (30s)' : 'Wait (30s)';
+
+  modal.classList.add('open');
+
+  clearInterval(delTimer);
+  delTimer = setInterval(() => {
+    delSecondsLeft--;
+    if (delSecondsLeft > 0) {
+      numEl.textContent = `${delSecondsLeft}s`;
+      barEl.style.width = `${(delSecondsLeft / 30) * 100}%`;
+      confirmBtn.textContent = currentLang === 'bn' ? `অপেক্ষা (${delSecondsLeft}s)` : `Wait (${delSecondsLeft}s)`;
+    } else {
+      clearInterval(delTimer);
+      numEl.textContent = '0s ✓';
+      barEl.style.width = '0%';
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = currentLang === 'bn' ? '🗑️ ডিলিট করুন' : '🗑️ Confirm Delete';
+    }
+  }, 1000);
+}
+
+function closeDeleteModal() {
+  clearInterval(delTimer);
+  delTimer = null;
+  pendingDeleteAction = null;
+  document.getElementById('deleteModal').classList.remove('open');
+}
+
+function confirmSafeDelete() {
+  if (delSecondsLeft > 0 || !pendingDeleteAction) return;
+  const enteredPin = document.getElementById('delPassInput').value.trim();
+
+  if (!appState.pin) {
+    if (enteredPin.length < 4) return showToast(currentLang === 'bn' ? 'কমপক্ষে ৪ সংখ্যার PIN দিন!' : 'Enter 4+ digit PIN!', true);
+    appState.pin = enteredPin;
+  } else if (enteredPin !== appState.pin) {
+    return showToast(currentLang === 'bn' ? 'ভুল পাসওয়ার্ড / PIN দিয়েছেন!' : 'Wrong Password / PIN!', true);
+  }
+
+  const { source, payload, displayLabel } = pendingDeleteAction;
+  const now = Date.now();
+  let deletedData = null;
+
+  if (source === 'trash_permanent') {
+    appState.trash.splice(payload, 1);
+    closeDeleteModal();
+    saveState();
+    renderTrash();
+    return showToast(currentLang === 'bn' ? 'স্থায়ীভাবে মুছে ফেলা হয়েছে' : 'Permanently deleted');
+  }
+
+  if (source === 'chapter') {
+    const h = appState.honors[payload.honorIdx];
+    const ch = h.chapters.splice(payload.chIdx, 1)[0];
+    normalizeHonor(h);
+    deletedData = { subject: h.subject, code: h.code || '', chapter: ch };
+  } else if (source === 'calendar') {
+    const ev = appState.calendar[payload.dateStr].splice(payload.evIdx, 1)[0];
+    if (!appState.calendar[payload.dateStr].length) delete appState.calendar[payload.dateStr];
+    deletedData = { dateStr: payload.dateStr, event: ev };
+  } else {
+    deletedData = appState[source].splice(payload, 1)[0];
+  }
+
+  if (deletedData) {
+    appState.trash.unshift({
+      id: `${now}_${Math.random().toString(36).slice(2, 6)}`,
+      source,
+      label: displayLabel,
+      data: deletedData,
+      deletedAt: now,
+      expiresAt: now + THIRTY_DAYS_MS
+    });
+  }
+
+  closeDeleteModal();
+  saveState();
+  renderAll();
+  showToast(t('deletedMsg'));
+}
+
+function restoreTrashItem(idx) {
+  const item = appState.trash[idx];
+  if (!item) return;
+
+  if (item.source === 'chapter') {
+    let target = appState.honors.find(h => h.subject === item.data.subject && (h.code || '') === (item.data.code || ''));
+    if (!target) {
+      target = { subject: item.data.subject, code: item.data.code, total: 1, done: 0, chapters: [] };
+      appState.honors.push(target);
+    }
+    if (!Array.isArray(target.chapters)) normalizeHonor(target);
+    target.chapters.push(item.data.chapter);
+    normalizeHonor(target);
+  } else if (item.source === 'calendar') {
+    const ds = item.data.dateStr;
+    if (!appState.calendar[ds]) appState.calendar[ds] = [];
+    appState.calendar[ds].push(item.data.event);
+  } else if (Array.isArray(appState[item.source])) {
+    appState[item.source].push(item.data);
+  }
+
+  appState.trash.splice(idx, 1);
+  saveState();
+  renderAll();
+  renderTrash();
+  showToast(currentLang === 'bn' ? 'সফলভাবে রিস্টোর হয়েছে ♻️' : 'Restored successfully ♻️');
+}
+
+function renderTrash() {
+  cleanupExpiredTrash();
+  const list = document.getElementById('trashList');
+  list.innerHTML = '';
+  if (!appState.trash.length) {
+    return list.innerHTML = `<p style="color:var(--muted);">${currentLang === 'bn' ? 'Trash খালি আছে।' : 'Trash is empty.'}</p>`;
+  }
+
+  const now = Date.now();
+  const privSources = ['diary', 'money', 'privateItems'];
+
+  appState.trash.forEach((item, idx) => {
+    const daysLeft = Math.max(1, Math.ceil((item.expiresAt - now) / (24 * 60 * 60 * 1000)));
+    const isPriv = privSources.includes(item.source);
+    const hideLabel = isPriv && !privateUnlocked;
+
+    const box = document.createElement('div'); box.className = 'item-box';
+    const info = document.createElement('div'); info.className = 'item-info';
+
+    const badges = document.createElement('div');
+    badges.style.cssText = 'display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.25rem;';
+    const sb = document.createElement('span'); sb.className = 'badge'; sb.textContent = item.source;
+    const db = document.createElement('span'); db.className = 'badge badge-success';
+    db.textContent = currentLang === 'bn' ? `${daysLeft} দিন বাকি` : `${daysLeft}d left`;
+    badges.append(sb, db);
+
+    const h4 = document.createElement('h4');
+    h4.textContent = hideLabel
+      ? (currentLang === 'bn' ? '🔒 প্রাইভেট আইটেম (দেখতে ভল্ট আনলক করুন)' : '🔒 Private Item (Unlock Vault to view)')
+      : item.label;
+
+    const p = document.createElement('p');
+    p.textContent = new Date(item.deletedAt).toLocaleDateString(currentLang === 'bn' ? 'bn-BD' : 'en-US');
+    info.append(badges, h4, p);
+
+    const acts = document.createElement('div'); acts.className = 'item-actions';
+    const resBtn = document.createElement('button'); resBtn.className = 'btn btn-success btn-sm';
+    resBtn.textContent = currentLang === 'bn' ? '♻️ রিস্টোর' : '♻️ Restore';
+    resBtn.onclick = () => restoreTrashItem(idx);
+
+    const permBtn = document.createElement('button'); permBtn.className = 'btn btn-danger btn-sm';
+    permBtn.textContent = currentLang === 'bn' ? 'স্থায়ী মুছুন' : 'Erase';
+    permBtn.onclick = () => requestSafeDelete('trash_permanent', idx, hideLabel ? 'Private Item' : item.label);
+
+    acts.append(resBtn, permBtn);
+    box.append(info, acts);
+    list.appendChild(box);
+  });
+}
 
 // --- AUTH ---
 function toggleAuthMode() { isSignupMode = !isSignupMode; document.getElementById('authError').textContent = ''; applyLanguage(); }
@@ -299,7 +494,6 @@ function logoutUser() {
   else if (auth) auth.signOut();
 }
 
-// Instant offline boot if previously logged in
 (function bootCachedSession() {
   const lastUid = localStorage.getItem('hub_last_uid'), lastEmail = localStorage.getItem('hub_last_email');
   if (lastUid) {
@@ -315,8 +509,7 @@ if (auth) {
       isOfflineMode = false; currentUser = user;
       localStorage.setItem('hub_last_uid', user.uid);
       localStorage.setItem('hub_last_email', user.email || '');
-      loadCachedState();
-      showAppUI(user.email);
+      loadCachedState(); showAppUI(user.email);
 
       if (navigator.onLine) await syncPendingIfAny();
       else setSyncStatus(currentLang === 'bn' ? '📴 অফলাইন' : '📴 Offline', '#fbbf24');
@@ -330,8 +523,10 @@ if (auth) {
             honors: d.honors || [], completedHonors: d.completedHonors || [], courses: d.courses || [],
             links: Array.isArray(d.links) ? d.links : [...defaultLinks], diary: d.diary || [],
             money: d.money || [], privateItems: d.privateItems || [], pin: d.pin || '',
-            routines: d.routines || [], goals: d.goals || [], goalNote: d.goalNote || '', calendar: d.calendar || {}
+            routines: d.routines || [], goals: d.goals || [], goalNote: d.goalNote || '',
+            calendar: d.calendar || {}, trash: Array.isArray(d.trash) ? d.trash : []
           };
+          cleanupExpiredTrash();
           localStorage.setItem('hub_cloud_cache', JSON.stringify(appState));
           renderAll();
           setSyncStatus(currentLang === 'bn' ? '☁️ অনলাইনে সেভ' : '☁️ Cloud Saved', '#4ade80');
@@ -339,14 +534,11 @@ if (auth) {
       }, () => setSyncStatus(currentLang === 'bn' ? '📴 অফলাইন ক্যাশ' : '📴 Cached', '#fbbf24'));
     } else if (!isOfflineMode) {
       if (!navigator.onLine && localStorage.getItem('hub_last_uid')) {
-        loadCachedState();
-        showAppUI(localStorage.getItem('hub_last_email') || 'Offline');
+        loadCachedState(); showAppUI(localStorage.getItem('hub_last_email') || 'Offline');
         setSyncStatus(currentLang === 'bn' ? '📴 অফলাইন' : '📴 Offline', '#fbbf24');
         return;
       }
-      currentUser = null;
-      localStorage.removeItem('hub_last_uid'); localStorage.removeItem('hub_last_email');
-      showAuthUI();
+      currentUser = null; localStorage.removeItem('hub_last_uid'); localStorage.removeItem('hub_last_email'); showAuthUI();
     }
   });
 }
@@ -355,7 +547,7 @@ if (auth) {
 const tabIds = [
   { id: 'home', key: 'navHome' }, { id: 'honors', key: 'navHonors' }, { id: 'courses', key: 'navCourses' },
   { id: 'links', key: 'navLinks' }, { id: 'routine', key: 'navRoutine' }, { id: 'goals', key: 'navGoals' },
-  { id: 'calendar', key: 'navCalendar' }, { id: 'private', key: 'navPrivate' }
+  { id: 'calendar', key: 'navCalendar' }, { id: 'private', key: 'navPrivate' }, { id: 'trash', key: 'navTrash' }
 ];
 let activeTab = 'home';
 
@@ -375,10 +567,10 @@ function switchTab(id) {
   activeTab = id;
   document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
   document.getElementById('tab-' + id).classList.add('active');
-  buildNav();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  buildNav(); window.scrollTo({ top: 0, behavior: 'smooth' });
   if (id === 'home') renderDashboard();
   if (id === 'private') renderPrivateLockState();
+  if (id === 'trash') renderTrash();
 }
 
 function toggleMoreDrawer() { document.getElementById('moreDrawer').classList.toggle('open'); document.getElementById('moreBackdrop').classList.toggle('open'); }
@@ -451,7 +643,7 @@ function renderHonors() {
     fin.onclick = () => markHonorCompleted(i);
 
     const del = document.createElement('button'); del.className = 'btn btn-danger btn-sm'; del.textContent = t('delBtn');
-    del.onclick = () => { appState.honors.splice(i, 1); openHonorKeys.delete(key); saveState(); renderHonors(); renderDashboard(); showToast(t('deletedMsg')); };
+    del.onclick = () => requestSafeDelete('honors', i, `🎓 ${h.subject}`);
     acts.append(tBtn, fin, del); box.append(info, acts);
 
     if (isOpen) {
@@ -465,7 +657,7 @@ function renderHonors() {
         const sp = document.createElement('span'); sp.textContent = ch.name; if (ch.done) sp.className = 'done-text';
         left.append(cb, sp);
         const cd = document.createElement('button'); cd.className = 'chapter-del-btn'; cd.textContent = '✕';
-        cd.onclick = () => { h.chapters.splice(chIdx, 1); normalizeHonor(h); saveState(); renderHonors(); };
+        cd.onclick = () => requestSafeDelete('chapter', { honorIdx: i, chIdx }, `📖 ${h.subject} — ${ch.name}`);
         row.append(left, cd); chList.appendChild(row);
       });
       const addRow = document.createElement('div'); addRow.className = 'chapter-add-row';
@@ -519,7 +711,7 @@ function renderCompletedHonors() {
     const p = document.createElement('p'); p.textContent = c.result ? `${currentLang === 'bn' ? 'রেজাল্ট' : 'Result'}: ${c.result}` : 'Completed';
     info.append(top, h4, p);
     const del = document.createElement('button'); del.className = 'btn btn-danger btn-sm'; del.textContent = t('delBtn');
-    del.onclick = () => { appState.completedHonors.splice(c.idx, 1); saveState(); renderCompletedHonors(); renderDashboard(); showToast(t('deletedMsg')); };
+    del.onclick = () => requestSafeDelete('completedHonors', c.idx, `✅ ${c.subject}`);
     box.append(info, del); list.appendChild(box);
   });
 }
@@ -550,7 +742,7 @@ function renderCourses() {
     const pl = document.createElement('button'); pl.className = 'btn btn-success btn-sm'; pl.textContent = '+1';
     pl.onclick = () => { if (c.done < c.total) { c.done++; saveState(); renderCourses(); } };
     const del = document.createElement('button'); del.className = 'btn btn-danger btn-sm'; del.textContent = t('delBtn');
-    del.onclick = () => { appState.courses.splice(i, 1); saveState(); renderCourses(); renderDashboard(); showToast(t('deletedMsg')); };
+    del.onclick = () => requestSafeDelete('courses', i, `💻 ${c.name}`);
     acts.append(pl, del); box.append(info, acts); list.appendChild(box);
   });
 }
@@ -587,7 +779,7 @@ function renderLinks() {
     const url = document.createElement('div'); url.className = 'link-card-url'; url.textContent = l.url.replace(/^https?:\/\//, '');
     left.append(b, tit, url);
     const del = document.createElement('button'); del.className = 'chapter-del-btn'; del.textContent = '✕';
-    del.onclick = () => { appState.links.splice(l.idx, 1); saveState(); renderLinks(); showToast(t('deletedMsg')); };
+    del.onclick = () => requestSafeDelete('links', l.idx, `🤖 ${l.name}`);
     top.append(left, del);
     const acts = document.createElement('div'); acts.className = 'link-card-actions';
     const open = document.createElement('a'); open.href = l.url; open.target = '_blank'; open.rel = 'noopener noreferrer';
@@ -625,7 +817,7 @@ function renderPrivateLockState() {
   if (!appState.pin) {
     privateUnlocked = false; lv.style.display = 'block'; uv.style.display = 'none'; lb.style.display = 'none'; cb.style.display = 'none';
     pt.textContent = currentLang === 'bn' ? 'নতুন গোপন PIN সেট করুন' : 'Set a New Secret PIN';
-    ps.textContent = currentLang === 'bn' ? 'ডায়েরি, টাকা ও গোপন তথ্য সুরক্ষিত রাখতে ৪-৮ ডিজিটের PIN দিন।' : 'Set a 4-8 digit PIN for your private vault.';
+    ps.textContent = currentLang === 'bn' ? 'ডায়েরি, টাকা ও ডিলিট সুরক্ষায় ৪-৮ ডিজিটের PIN দিন।' : 'Set a 4-8 digit PIN for vault & safe delete.';
     pb.textContent = currentLang === 'bn' ? 'PIN সেট ও আনলক করুন' : 'Set PIN & Unlock';
   } else if (!privateUnlocked) {
     lv.style.display = 'block'; uv.style.display = 'none'; lb.style.display = 'none'; cb.style.display = 'none';
@@ -665,7 +857,7 @@ function renderDiary() {
     const mb = document.createElement('span'); mb.className = 'badge badge-success'; mb.textContent = d.mood;
     badges.append(db, mb);
     const del = document.createElement('button'); del.className = 'btn btn-danger btn-sm'; del.textContent = t('delBtn');
-    del.onclick = () => { appState.diary.splice(idx, 1); saveState(); renderDiary(); showToast(t('deletedMsg')); };
+    del.onclick = () => requestSafeDelete('diary', idx, `📔 ${d.title || d.date}`);
     top.append(badges, del); card.appendChild(top);
     if (d.title) { const h4 = document.createElement('h4'); h4.textContent = d.title; card.appendChild(h4); }
     const body = document.createElement('div'); body.className = 'diary-body'; body.textContent = d.text;
@@ -701,7 +893,7 @@ function renderMoney() {
     const amt = document.createElement('span'); amt.className = x.type === 'income' ? 'income-text' : 'expense-text';
     amt.textContent = `${x.type === 'income' ? '+' : '-'} ৳${x.amount.toLocaleString()}`;
     const del = document.createElement('button'); del.className = 'btn btn-danger btn-sm'; del.textContent = '✕';
-    del.onclick = () => { appState.money.splice(x.idx, 1); saveState(); renderMoney(); showToast(t('deletedMsg')); };
+    del.onclick = () => requestSafeDelete('money', x.idx, `💰 ${x.desc} (৳${x.amount})`);
     acts.append(amt, del); box.append(info, acts); list.appendChild(box);
   });
 }
@@ -729,7 +921,7 @@ function renderPrivateItems() {
     const eye = document.createElement('button'); eye.className = 'btn btn-outline btn-sm'; eye.textContent = t('viewBtn');
     eye.onclick = () => { vis = !vis; sec.textContent = vis ? p.secret : '••••••••••••'; eye.textContent = vis ? t('hideEyeBtn') : t('viewBtn'); };
     const del = document.createElement('button'); del.className = 'btn btn-danger btn-sm'; del.textContent = t('delBtn');
-    del.onclick = () => { appState.privateItems.splice(i, 1); saveState(); renderPrivateItems(); showToast(t('deletedMsg')); };
+    del.onclick = () => requestSafeDelete('privateItems', i, `🔑 ${p.title}`);
     acts.append(eye, del); box.append(info, acts); list.appendChild(box);
   });
 }
@@ -756,7 +948,7 @@ function renderRoutine() {
     const p = document.createElement('p'); p.style.cssText = 'font-size:0.82rem;color:var(--muted);'; p.textContent = `🕒 ${r.time}`;
     info.append(h4, p); left.append(cb, info);
     const del = document.createElement('button'); del.className = 'btn btn-danger btn-sm'; del.textContent = t('delBtn');
-    del.onclick = () => { appState.routines.splice(i, 1); saveState(); renderRoutine(); renderDashboard(); showToast(t('deletedMsg')); };
+    del.onclick = () => requestSafeDelete('routines', i, `⏰ ${r.task}`);
     box.append(left, del); list.appendChild(box);
   });
 }
@@ -796,7 +988,7 @@ function renderGoals() {
     const p = document.createElement('p'); p.style.cssText = 'font-size:0.82rem;color:var(--muted);'; p.textContent = `${g.cat}${g.date ? ' • ' + g.date : ''}`;
     info.append(h4, p); left.append(cb, info);
     const del = document.createElement('button'); del.className = 'btn btn-danger btn-sm'; del.textContent = t('delBtn');
-    del.onclick = () => { appState.goals.splice(i, 1); saveState(); renderGoals(); renderDashboard(); showToast(t('deletedMsg')); };
+    del.onclick = () => requestSafeDelete('goals', i, `🎯 ${g.title}`);
     box.append(left, del); list.appendChild(box);
   });
 }
@@ -850,7 +1042,7 @@ function renderDayEvents() {
     const h4 = document.createElement('h4'); h4.textContent = ev.title;
     const p = document.createElement('p'); p.textContent = ev.type; info.append(h4, p);
     const del = document.createElement('button'); del.className = 'btn btn-danger btn-sm'; del.textContent = t('delBtn');
-    del.onclick = () => { appState.calendar[selectedDate].splice(i, 1); if (!appState.calendar[selectedDate].length) delete appState.calendar[selectedDate]; saveState(); renderCalendar(); renderDashboard(); showToast(t('deletedMsg')); };
+    del.onclick = () => requestSafeDelete('calendar', { dateStr: selectedDate, evIdx: i }, `📅 ${selectedDate} — ${ev.title}`);
     box.append(info, del); list.appendChild(box);
   });
 }
@@ -863,7 +1055,7 @@ function addCalEvent() {
   document.getElementById('calEventTitle').value = ''; saveState(); renderCalendar(); renderDashboard(); showToast(t('savedMsg'));
 }
 
-// --- DASHBOARD (NO PRIVATE / NO MONEY) ---
+// --- DASHBOARD ---
 function renderDashboard() {
   document.getElementById('dashHonors').textContent = currentLang === 'bn' ? `${appState.honors.length} টি (${appState.completedHonors.length} শেষ)` : `${appState.honors.length} (${appState.completedHonors.length} Done)`;
   document.getElementById('dashCourses').textContent = currentLang === 'bn' ? `${appState.courses.length} টি` : `${appState.courses.length}`;
@@ -897,9 +1089,11 @@ function renderDashboard() {
 }
 
 function renderAll() {
+  cleanupExpiredTrash();
   renderHonors(); renderCompletedHonors(); renderCourses(); renderLinks();
   renderRoutine(); renderGoals(); renderCalendar(); renderDashboard();
   if (activeTab === 'private') renderPrivateLockState();
+  if (activeTab === 'trash') renderTrash();
 }
 
 // --- BACKUP & RESTORE ---
@@ -922,5 +1116,4 @@ function importBackup(event) {
   reader.readAsText(file);
 }
 
-// Apply initial language on load
 applyLanguage();

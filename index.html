@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
@@ -23,6 +23,30 @@
 <body>
 
   <div id="toastBox" class="toast-box"></div>
+
+  <!-- SAFE DELETE MODAL (PASSWORD + 30s COUNTDOWN) -->
+  <div id="deleteModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-icon">🛡️</div>
+      <h3 id="delModalTitle">নিরাপদ ডিলিট নিশ্চিতকরণ</h3>
+      <div class="modal-target-name" id="delTargetLabel"></div>
+      <p id="delModalHint" style="font-size:0.82rem; color:var(--muted);"></p>
+
+      <div class="countdown-box">
+        <div class="countdown-num" id="delCountdownNum">30s</div>
+        <div class="progress-wrap" style="margin-top:0.4rem;">
+          <div class="progress-fill" id="delCountdownBar" style="width:100%; background:var(--danger);"></div>
+        </div>
+      </div>
+
+      <input type="password" id="delPassInput" inputmode="numeric" maxlength="12" placeholder="পাসওয়ার্ড / PIN লিখুন" style="text-align:center; letter-spacing:3px;" />
+
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeDeleteModal()" id="delCancelBtn">বাতিল</button>
+        <button class="btn btn-danger" id="delConfirmBtn" disabled onclick="confirmSafeDelete()">অপেক্ষা (30s)</button>
+      </div>
+    </div>
+  </div>
 
   <!-- AUTH SCREEN -->
   <div id="authScreen" class="auth-screen">
@@ -291,7 +315,7 @@
           <div class="lock-icon">🔐</div>
           <h3 id="pinTitle"></h3>
           <p id="pinSubtitle" style="color:var(--muted); font-size:0.88rem;"></p>
-          <input type="password" id="pinInput" maxlength="8" inputmode="numeric" placeholder="••••" />
+          <input type="password" id="pinInput" maxlength="12" inputmode="numeric" placeholder="••••" />
           <button class="btn btn-primary-grad" style="width:100%;" onclick="handlePinSubmit()" id="pinSubmitBtn"></button>
         </div>
 
@@ -441,6 +465,14 @@
         </div>
       </section>
 
+      <!-- 9. 30-DAY CLOUD TRASH -->
+      <section id="tab-trash" class="tab-section">
+        <div class="page-title">
+          <div><h2 data-i18n="trashTitle"></h2><p class="page-sub" data-i18n="trashSub"></p></div>
+        </div>
+        <div id="trashList" class="item-list"></div>
+      </section>
+
     </main>
   </div>
 
@@ -453,7 +485,7 @@
     <button class="bnav-btn" onclick="toggleMoreDrawer()"><span class="bnav-icon">☰</span><span data-i18n="bnavMore"></span></button>
   </nav>
 
-  <!-- MOBILE SLIDE-UP DRAWER (PRIVATE VAULT ONLY HERE) -->
+  <!-- MOBILE SLIDE-UP DRAWER -->
   <div id="moreBackdrop" class="more-backdrop" onclick="closeMoreDrawer()"></div>
   <div id="moreDrawer" class="more-drawer">
     <div class="drawer-handle"></div>
@@ -466,8 +498,9 @@
       <button class="drawer-item" onclick="switchTab('courses'); closeMoreDrawer();"><span>💻</span><span data-i18n="drCourses"></span></button>
       <button class="drawer-item" onclick="switchTab('goals'); closeMoreDrawer();"><span>🎯</span><span data-i18n="drGoals"></span></button>
       <button class="drawer-item" onclick="switchTab('calendar'); closeMoreDrawer();"><span>📅</span><span data-i18n="drCalendar"></span></button>
+      <button class="drawer-item" onclick="switchTab('trash'); closeMoreDrawer();"><span>🗑️</span><span data-i18n="drTrash"></span></button>
       <button class="drawer-item" onclick="exportBackup(); closeMoreDrawer();"><span>⬇️</span><span data-i18n="drBackup"></span></button>
-      <label class="drawer-item" style="cursor:pointer;">
+      <label class="drawer-item" style="cursor:pointer; grid-column:span 2;">
         <span>⬆️</span><span data-i18n="drRestore"></span>
         <input type="file" accept=".json" style="display:none;" onchange="importBackup(event); closeMoreDrawer();" />
       </label>
@@ -475,6 +508,6 @@
     <button class="btn btn-danger" style="width:100%; margin-top:0.85rem;" onclick="closeMoreDrawer(); logoutUser();" data-i18n="logoutBtn"></button>
   </div>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
