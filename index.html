@@ -194,16 +194,19 @@
         </div>
 
         <!-- Running Subjects -->
+   <!-- Running Subjects -->
         <div id="honRunningSection">
           <div class="card">
             <h3>নতুন চলমান সাবজেক্ট যোগ করুন</h3>
             <div class="form-grid">
               <input type="text" id="honSubject" placeholder="সাবজেক্টের নাম (যেমন: Microeconomics)" />
               <input type="text" id="honCode" placeholder="কোর্স কোড / বর্ষ (যেমন: 2nd Year)" />
-              <input type="number" id="honTotal" placeholder="মোট অধ্যায়" min="1" />
-              <input type="number" id="honDone" placeholder="শেষ হয়েছে" min="0" />
+              <input type="number" id="honTotal" placeholder="মোট অধ্যায় সংখ্যা (যদি নাম না লিখেন)" min="1" />
             </div>
-            <button class="btn btn-primary-grad" onclick="addHonor()">সাবজেক্ট সেভ করুন</button>
+            <div style="margin-bottom:0.9rem;">
+              <textarea id="honChapters" style="min-height:105px;" placeholder="অধ্যায়গুলোর নাম লিখুন (প্রতি লাইনে একটি করে):&#10;অধ্যায় ১: চাহিদা ও যোগান&#10;অধ্যায় ২: ভোক্তার আচরণ&#10;অধ্যায় ৩: উৎপাদন তত্ত্ব"></textarea>
+            </div>
+            <button class="btn btn-primary-grad" onclick="addHonor()">সাবজেক্ট ও অধ্যায় সেভ করুন</button>
           </div>
           <div id="honorsList" class="item-list"></div>
         </div>

@@ -276,7 +276,6 @@ function closeMoreDrawer() {
   document.getElementById('moreBackdrop').classList.remove('open');
 }
 
-// Greeting & Date
 (function setGreeting() {
   const h = new Date().getHours();
   let greet = 'শুভ রাত্রি! 🌙';
@@ -308,7 +307,26 @@ function toggleTheme() {
   applyThemeIcons(isDark);
 }
 
-// --- 1. HONOURS (RUNNING + COMPLETED) ---
+// --- 1. HONOURS (WITH CHAPTER NAMES + CHECKLIST + COMPLETED) ---
+const openHonorKeys = new Set();
+
+function getHonorKey(h, i) {
+  return `${i}_${h.subject}`;
+}
+
+function normalizeHonor(h) {
+  if (!Array.isArray(h.chapters)) {
+    const total = Math.max(1, parseInt(h.total || 1, 10));
+    const doneCount = Math.min(total, Math.max(0, parseInt(h.done || 0, 10)));
+    h.chapters = [];
+    for (let k = 1; k <= total; k++) {
+      h.chapters.push({ name: `অধ্যায় ${k}`, done: k <= doneCount });
+    }
+  }
+  h.total = h.chapters.length;
+  h.done = h.chapters.filter(c => c.done).length;
+}
+
 function switchHonSubTab(mode) {
   const isRun = mode === 'running';
   document.getElementById('honRunningSection').style.display = isRun ? 'block' : 'none';
@@ -325,8 +343,13 @@ function renderHonors() {
     list.innerHTML = '<p style="color:var(--muted);">এখনো কোনো চলমান অনার্স সাবজেক্ট যোগ করা হয়নি।</p>';
     return;
   }
+
   appState.honors.forEach((h, i) => {
-    const pct = Math.min(100, Math.round((h.done / h.total) * 100));
+    normalizeHonor(h);
+    const key = getHonorKey(h, i);
+    const isOpen = openHonorKeys.has(key);
+    const pct = h.total ? Math.round((h.done / h.total) * 100) : 0;
+
     const box = document.createElement('div');
     box.className = 'item-box';
 
@@ -343,24 +366,108 @@ function renderHonors() {
 
     const acts = document.createElement('div');
     acts.className = 'item-actions';
-    const m = document.createElement('button');
-    m.className = 'btn btn-outline btn-sm'; m.textContent = '-১';
-    m.onclick = () => { if (h.done > 0) { h.done--; saveState(); renderHonors(); } };
 
-    const pl = document.createElement('button');
-    pl.className = 'btn btn-success btn-sm'; pl.textContent = '+১ অধ্যায়';
-    pl.onclick = () => { if (h.done < h.total) { h.done++; saveState(); renderHonors(); } };
+    const toggleBtn = document.createElement('button');
+    toggleBtn.className = 'btn btn-outline btn-sm';
+    toggleBtn.textContent = isOpen ? '▲ অধ্যায় লুকান' : `▼ অধ্যায় (${h.total})`;
+    toggleBtn.onclick = () => {
+      if (openHonorKeys.has(key)) openHonorKeys.delete(key);
+      else openHonorKeys.add(key);
+      renderHonors();
+    };
 
     const fin = document.createElement('button');
-    fin.className = 'btn btn-outline btn-sm'; fin.textContent = '✓ শেষ';
+    fin.className = 'btn btn-success btn-sm';
+    fin.textContent = '✓ শেষ';
     fin.onclick = () => markHonorCompleted(i);
 
     const del = document.createElement('button');
-    del.className = 'btn btn-danger btn-sm'; del.textContent = 'মুছুন';
-    del.onclick = () => { appState.honors.splice(i, 1); saveState(); renderHonors(); renderDashboard(); showToast('সাবজেক্ট মুছে ফেলা হয়েছে'); };
+    del.className = 'btn btn-danger btn-sm';
+    del.textContent = 'মুছুন';
+    del.onclick = () => {
+      appState.honors.splice(i, 1);
+      openHonorKeys.delete(key);
+      saveState();
+      renderHonors();
+      renderDashboard();
+      showToast('সাবজেক্ট মুছে ফেলা হয়েছে');
+    };
 
-    acts.append(m, pl, fin, del);
+    acts.append(toggleBtn, fin, del);
     box.append(info, acts);
+
+    // Chapter Checklist Panel
+    if (isOpen) {
+      const panel = document.createElement('div');
+      panel.className = 'chapter-panel';
+
+      const chList = document.createElement('div');
+      chList.className = 'chapter-list';
+
+      h.chapters.forEach((ch, chIdx) => {
+        const row = document.createElement('div');
+        row.className = 'chapter-row';
+
+        const left = document.createElement('label');
+        left.className = 'chapter-left';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !!ch.done;
+        cb.onchange = () => {
+          ch.done = cb.checked;
+          normalizeHonor(h);
+          saveState();
+          renderHonors();
+        };
+
+        const span = document.createElement('span');
+        span.textContent = ch.name;
+        if (ch.done) span.className = 'done-text';
+
+        left.append(cb, span);
+
+        const chDel = document.createElement('button');
+        chDel.className = 'chapter-del-btn';
+        chDel.textContent = '✕';
+        chDel.title = 'অধ্যায় মুছুন';
+        chDel.onclick = () => {
+          h.chapters.splice(chIdx, 1);
+          normalizeHonor(h);
+          saveState();
+          renderHonors();
+        };
+
+        row.append(left, chDel);
+        chList.appendChild(row);
+      });
+
+      const addRow = document.createElement('div');
+      addRow.className = 'chapter-add-row';
+      const chInput = document.createElement('input');
+      chInput.type = 'text';
+      chInput.placeholder = 'নতুন অধ্যায়ের নাম লিখুন...';
+      const chAddBtn = document.createElement('button');
+      chAddBtn.className = 'btn btn-sm';
+      chAddBtn.textContent = '+ যোগ';
+      chAddBtn.onclick = () => {
+        const name = chInput.value.trim();
+        if (!name) return showToast('অধ্যায়ের নাম লিখুন।', true);
+        h.chapters.push({ name, done: false });
+        normalizeHonor(h);
+        saveState();
+        renderHonors();
+        showToast('নতুন অধ্যায় যোগ হয়েছে ✓');
+      };
+      chInput.addEventListener('keypress', e => {
+        if (e.key === 'Enter') chAddBtn.click();
+      });
+
+      addRow.append(chInput, chAddBtn);
+      panel.append(chList, addRow);
+      box.appendChild(panel);
+    }
+
     list.appendChild(box);
   });
 }
@@ -368,12 +475,41 @@ function renderHonors() {
 function addHonor() {
   const subject = document.getElementById('honSubject').value.trim();
   const code = document.getElementById('honCode').value.trim();
-  const total = parseInt(document.getElementById('honTotal').value, 10);
-  const done = Math.min(total || 0, Math.max(0, parseInt(document.getElementById('honDone').value || '0', 10)));
-  if (!subject || !total || total < 1) return showToast('সাবজেক্টের নাম ও মোট অধ্যায় লিখুন।', true);
-  appState.honors.push({ subject, code, total, done });
-  ['honSubject', 'honCode', 'honTotal', 'honDone'].forEach(id => document.getElementById(id).value = '');
-  saveState(); renderHonors(); renderDashboard(); showToast('সাবজেক্ট সেভ হয়েছে ✓');
+  const rawChapters = document.getElementById('honChapters').value;
+  const totalInput = parseInt(document.getElementById('honTotal').value || '0', 10);
+
+  if (!subject) return showToast('সাবজেক্টের নাম লিখুন।', true);
+
+  let chapters = rawChapters
+    .split('\n')
+    .map(line => line.trim())
+    .filter(line => line.length > 0)
+    .map(name => ({ name, done: false }));
+
+  if (!chapters.length) {
+    if (!totalInput || totalInput < 1) {
+      return showToast('অধ্যায়ের নাম লিখুন অথবা মোট অধ্যায় সংখ্যা দিন।', true);
+    }
+    for (let k = 1; k <= totalInput; k++) {
+      chapters.push({ name: `অধ্যায় ${k}`, done: false });
+    }
+  }
+
+  const newIndex = appState.honors.length;
+  appState.honors.push({
+    subject,
+    code,
+    total: chapters.length,
+    done: 0,
+    chapters
+  });
+  openHonorKeys.add(`${newIndex}_${subject}`);
+
+  ['honSubject', 'honCode', 'honTotal', 'honChapters'].forEach(id => document.getElementById(id).value = '');
+  saveState();
+  renderHonors();
+  renderDashboard();
+  showToast('সাবজেক্ট ও অধ্যায় সেভ হয়েছে ✓');
 }
 
 function markHonorCompleted(index) {
