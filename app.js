@@ -30,6 +30,7 @@ if (isFirebaseConfigured) {
 // App State
 let appState = {
   honors: [],
+  completedHonors: [],
   courses: [],
   money: [],
   privateItems: [],
@@ -200,6 +201,7 @@ if (auth) {
           const data = doc.data();
           appState = {
             honors: data.honors || [],
+            completedHonors: data.completedHonors || [],
             courses: data.courses || [],
             money: data.money || [],
             privateItems: data.privateItems || [],
@@ -306,12 +308,21 @@ function toggleTheme() {
   applyThemeIcons(isDark);
 }
 
-// --- 1. HONOURS ---
+// --- 1. HONOURS (RUNNING + COMPLETED) ---
+function switchHonSubTab(mode) {
+  const isRun = mode === 'running';
+  document.getElementById('honRunningSection').style.display = isRun ? 'block' : 'none';
+  document.getElementById('honCompletedSection').style.display = isRun ? 'none' : 'block';
+  document.getElementById('honTabRunningBtn').classList.toggle('active', isRun);
+  document.getElementById('honTabCompletedBtn').classList.toggle('active', !isRun);
+}
+
 function renderHonors() {
+  document.getElementById('honRunCount').textContent = appState.honors.length;
   const list = document.getElementById('honorsList');
   list.innerHTML = '';
   if (!appState.honors.length) {
-    list.innerHTML = '<p style="color:var(--muted);">এখনো কোনো অনার্স সাবজেক্ট যোগ করা হয়নি।</p>';
+    list.innerHTML = '<p style="color:var(--muted);">এখনো কোনো চলমান অনার্স সাবজেক্ট যোগ করা হয়নি।</p>';
     return;
   }
   appState.honors.forEach((h, i) => {
@@ -335,13 +346,20 @@ function renderHonors() {
     const m = document.createElement('button');
     m.className = 'btn btn-outline btn-sm'; m.textContent = '-১';
     m.onclick = () => { if (h.done > 0) { h.done--; saveState(); renderHonors(); } };
+
     const pl = document.createElement('button');
     pl.className = 'btn btn-success btn-sm'; pl.textContent = '+১ অধ্যায়';
     pl.onclick = () => { if (h.done < h.total) { h.done++; saveState(); renderHonors(); } };
+
+    const fin = document.createElement('button');
+    fin.className = 'btn btn-outline btn-sm'; fin.textContent = '✓ শেষ';
+    fin.onclick = () => markHonorCompleted(i);
+
     const del = document.createElement('button');
     del.className = 'btn btn-danger btn-sm'; del.textContent = 'মুছুন';
-    del.onclick = () => { appState.honors.splice(i, 1); saveState(); renderHonors(); showToast('সাবজেক্ট মুছে ফেলা হয়েছে'); };
-    acts.append(m, pl, del);
+    del.onclick = () => { appState.honors.splice(i, 1); saveState(); renderHonors(); renderDashboard(); showToast('সাবজেক্ট মুছে ফেলা হয়েছে'); };
+
+    acts.append(m, pl, fin, del);
     box.append(info, acts);
     list.appendChild(box);
   });
@@ -355,7 +373,101 @@ function addHonor() {
   if (!subject || !total || total < 1) return showToast('সাবজেক্টের নাম ও মোট অধ্যায় লিখুন।', true);
   appState.honors.push({ subject, code, total, done });
   ['honSubject', 'honCode', 'honTotal', 'honDone'].forEach(id => document.getElementById(id).value = '');
-  saveState(); renderHonors(); showToast('সাবজেক্ট সেভ হয়েছে ✓');
+  saveState(); renderHonors(); renderDashboard(); showToast('সাবজেক্ট সেভ হয়েছে ✓');
+}
+
+function markHonorCompleted(index) {
+  const h = appState.honors[index];
+  const result = prompt(`"${h.subject}" শেষ হয়েছে! রেজাল্ট / গ্রেড / নোট লিখুন (না চাইলে খালি রেখে OK দিন):`) || '';
+  appState.completedHonors.push({
+    year: 'Other',
+    subject: h.subject,
+    code: h.code || '',
+    result: result.trim()
+  });
+  appState.honors.splice(index, 1);
+  saveState();
+  renderHonors();
+  renderCompletedHonors();
+  renderDashboard();
+  showToast('শেষ হওয়া সাবজেক্টে যুক্ত হয়েছে ✅');
+}
+
+function renderCompletedHonors() {
+  document.getElementById('honCompCount').textContent = appState.completedHonors.length;
+  const filter = document.getElementById('compYearFilter').value;
+  const list = document.getElementById('completedHonorsList');
+  list.innerHTML = '';
+
+  const filtered = appState.completedHonors
+    .map((c, idx) => ({ ...c, idx }))
+    .filter(c => filter === 'all' || c.year === filter);
+
+  if (!filtered.length) {
+    list.innerHTML = '<p style="color:var(--muted);">এখনো কোনো শেষ হওয়া সাবজেক্ট লেখা হয়নি।</p>';
+    return;
+  }
+
+  filtered.slice().reverse().forEach(c => {
+    const box = document.createElement('div');
+    box.className = 'item-box';
+
+    const info = document.createElement('div');
+    info.className = 'item-info';
+
+    const topRow = document.createElement('div');
+    topRow.style.cssText = 'display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;margin-bottom:0.25rem;';
+
+    const yBadge = document.createElement('span');
+    yBadge.className = 'badge';
+    yBadge.textContent = c.year;
+
+    const doneBadge = document.createElement('span');
+    doneBadge.className = 'badge badge-success';
+    doneBadge.textContent = '✓ সম্পন্ন';
+
+    topRow.append(yBadge, doneBadge);
+
+    const h4 = document.createElement('h4');
+    h4.textContent = c.subject + (c.code ? ` (${c.code})` : '');
+
+    const p = document.createElement('p');
+    p.textContent = c.result ? `রেজাল্ট / নোট: ${c.result}` : 'সাবজেক্ট সম্পন্ন হয়েছে';
+
+    info.append(topRow, h4, p);
+
+    const acts = document.createElement('div');
+    acts.className = 'item-actions';
+
+    const del = document.createElement('button');
+    del.className = 'btn btn-danger btn-sm';
+    del.textContent = 'মুছুন';
+    del.onclick = () => {
+      appState.completedHonors.splice(c.idx, 1);
+      saveState();
+      renderCompletedHonors();
+      renderDashboard();
+      showToast('মুছে ফেলা হয়েছে');
+    };
+    acts.appendChild(del);
+
+    box.append(info, acts);
+    list.appendChild(box);
+  });
+}
+
+function addCompletedHonor() {
+  const year = document.getElementById('compYear').value;
+  const subject = document.getElementById('compSubject').value.trim();
+  const code = document.getElementById('compCode').value.trim();
+  const result = document.getElementById('compResult').value.trim();
+  if (!subject) return showToast('শেষ হওয়া সাবজেক্টের নাম লিখুন।', true);
+  appState.completedHonors.push({ year, subject, code, result });
+  ['compSubject', 'compCode', 'compResult'].forEach(id => document.getElementById(id).value = '');
+  saveState();
+  renderCompletedHonors();
+  renderDashboard();
+  showToast('শেষ হওয়া সাবজেক্ট সেভ হয়েছে ✅');
 }
 
 // --- 2. COURSES ---
@@ -744,7 +856,7 @@ function addCalEvent() {
 function renderDashboard() {
   const { bal } = getMoneySummary();
   document.getElementById('dashBalance').textContent = `৳ ${bal.toLocaleString()}`;
-  document.getElementById('dashHonors').textContent = `${appState.honors.length} টি`;
+  document.getElementById('dashHonors').textContent = `${appState.honors.length} টি (শেষ: ${appState.completedHonors.length})`;
   document.getElementById('dashCourses').textContent = `${appState.courses.length} টি`;
   const doneR = appState.routines.filter(r => r.done).length;
   document.getElementById('dashRoutine').textContent = `${appState.routines.length ? Math.round((doneR / appState.routines.length) * 100) : 0}%`;
@@ -795,6 +907,7 @@ function renderDashboard() {
 
 function renderAll() {
   renderHonors();
+  renderCompletedHonors();
   renderCourses();
   renderMoney();
   renderRoutine();
@@ -824,6 +937,7 @@ function importBackup(event) {
       if (parsed.hub_honors !== undefined) {
         appState = {
           honors: JSON.parse(parsed.hub_honors || '[]'),
+          completedHonors: [],
           courses: JSON.parse(parsed.hub_courses || '[]'),
           money: JSON.parse(parsed.hub_money || '[]'),
           privateItems: JSON.parse(parsed.hub_private || '[]'),

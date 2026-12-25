@@ -179,20 +179,69 @@
         <div class="page-title">
           <div>
             <h2>🎓 Honours Subject Tracker</h2>
-            <p class="page-sub">আপনার অনার্সের সব সাবজেক্ট ও অধ্যায়ের অগ্রগতি ট্র্যাক করুন</p>
+            <p class="page-sub">চলমান ও শেষ হওয়া অনার্স সাবজেক্ট আলাদাভাবে ট্র্যাক করুন</p>
           </div>
         </div>
-        <div class="card">
-          <h3>নতুন সাবজেক্ট যোগ করুন</h3>
-          <div class="form-grid">
-            <input type="text" id="honSubject" placeholder="সাবজেক্টের নাম (যেমন: Microeconomics)" />
-            <input type="text" id="honCode" placeholder="কোর্স কোড / বর্ষ (যেমন: 2nd Year)" />
-            <input type="number" id="honTotal" placeholder="মোট অধ্যায়" min="1" />
-            <input type="number" id="honDone" placeholder="শেষ হয়েছে" min="0" />
-          </div>
-          <button class="btn btn-primary-grad" onclick="addHonor()">সাবজেক্ট সেভ করুন</button>
+
+        <!-- Sub Tabs -->
+        <div class="hon-sub-tabs">
+          <button class="hon-tab-btn active" id="honTabRunningBtn" onclick="switchHonSubTab('running')">
+            📖 চলমান (<span id="honRunCount">0</span>)
+          </button>
+          <button class="hon-tab-btn" id="honTabCompletedBtn" onclick="switchHonSubTab('completed')">
+            ✅ শেষ হওয়া (<span id="honCompCount">0</span>)
+          </button>
         </div>
-        <div id="honorsList" class="item-list"></div>
+
+        <!-- Running Subjects -->
+        <div id="honRunningSection">
+          <div class="card">
+            <h3>নতুন চলমান সাবজেক্ট যোগ করুন</h3>
+            <div class="form-grid">
+              <input type="text" id="honSubject" placeholder="সাবজেক্টের নাম (যেমন: Microeconomics)" />
+              <input type="text" id="honCode" placeholder="কোর্স কোড / বর্ষ (যেমন: 2nd Year)" />
+              <input type="number" id="honTotal" placeholder="মোট অধ্যায়" min="1" />
+              <input type="number" id="honDone" placeholder="শেষ হয়েছে" min="0" />
+            </div>
+            <button class="btn btn-primary-grad" onclick="addHonor()">সাবজেক্ট সেভ করুন</button>
+          </div>
+          <div id="honorsList" class="item-list"></div>
+        </div>
+
+        <!-- Completed Subjects -->
+        <div id="honCompletedSection" style="display:none;">
+          <div class="card">
+            <h3>✅ শেষ হওয়া সাবজেক্ট লিখে রাখুন</h3>
+            <div class="form-grid">
+              <select id="compYear">
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+                <option value="4th Year">4th Year</option>
+                <option value="Other">অন্যান্য</option>
+              </select>
+              <input type="text" id="compSubject" placeholder="শেষ হওয়া সাবজেক্টের নাম" />
+              <input type="text" id="compCode" placeholder="কোর্স কোড (ঐচ্ছিক)" />
+              <input type="text" id="compResult" placeholder="গ্রেড / পয়েন্ট / নোট (যেমন: A+ বা 3.75)" />
+            </div>
+            <button class="btn btn-primary-grad" onclick="addCompletedHonor()">শেষ হওয়া সাবজেক্ট সেভ করুন</button>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>সম্পন্ন সাবজেক্টের তালিকা</h3>
+              <select id="compYearFilter" style="width:auto;" onchange="renderCompletedHonors()">
+                <option value="all">সব বর্ষ</option>
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+                <option value="4th Year">4th Year</option>
+                <option value="Other">অন্যান্য</option>
+              </select>
+            </div>
+            <div id="completedHonorsList" class="item-list"></div>
+          </div>
+        </div>
       </section>
 
       <!-- 3. ONLINE COURSES -->
