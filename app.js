@@ -1,5 +1,5 @@
 // =========================================================================
-// Firebase Config + Safe Delete + Bilingual + Offline-First (Order Fixed)
+// Firebase Config + Profile + Password Change + Safe Delete + Offline Sync
 // =========================================================================
 const firebaseConfig = {
   apiKey: "AIzaSyDZrg7S8BuUa37bz2m3EcBTmk9ENANoxhU",
@@ -34,7 +34,7 @@ async function triggerInstallApp() {
 }
 
 const isFirebaseConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
-let auth = null, db = null, currentUser = null, isOfflineMode = false, unsubscribeSnapshot = null, isSignupMode = false, isSyncingPending = false;
+let auth = null, db = null, currentUser = null, isOfflineMode = false, unsubscribeSnapshot = null, isSyncingPending = false;
 
 if (isFirebaseConfigured && typeof firebase !== 'undefined') {
   firebase.initializeApp(firebaseConfig);
@@ -56,21 +56,25 @@ const defaultLinks = [
   { name: "National University", cat: "Study", url: "https://www.nu.ac.bd" }
 ];
 
+const emptyProfile = { name: '', dept: '', college: '', phone: '', bio: '', photo: '' };
+
 let appState = {
+  profile: { ...emptyProfile },
   honors: [], completedHonors: [], courses: [], links: [...defaultLinks],
   diary: [], money: [], privateItems: [], pin: '',
   routines: [], goals: [], goalNote: '', calendar: {}, trash: []
 };
 
-// All UI State Variables Initialized at Top (Fixes TDZ Error)
-let currentLang = localStorage.getItem('hub_lang') || 'bn';
+// Default Language = English ('en')
+let currentLang = localStorage.getItem('hub_lang') || 'en';
 let noteSaveTimer = null;
 let pendingDeleteAction = null, delTimer = null, delSecondsLeft = 30;
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const tabIds = [
   { id: 'home', key: 'navHome' }, { id: 'honors', key: 'navHonors' }, { id: 'courses', key: 'navCourses' },
   { id: 'links', key: 'navLinks' }, { id: 'routine', key: 'navRoutine' }, { id: 'goals', key: 'navGoals' },
-  { id: 'calendar', key: 'navCalendar' }, { id: 'private', key: 'navPrivate' }, { id: 'trash', key: 'navTrash' }
+  { id: 'calendar', key: 'navCalendar' }, { id: 'private', key: 'navPrivate' },
+  { id: 'profile', key: 'navProfile' }, { id: 'trash', key: 'navTrash' }
 ];
 let activeTab = 'home';
 const openHonorKeys = new Set();
@@ -80,12 +84,9 @@ let calYear = new Date().getFullYear(), calMonth = new Date().getMonth(), select
 const goalFreeNoteEl = document.getElementById('goalFreeNote');
 
 const L = {
-  authSubLogin: ["আপনার পড়াশোনা ও জীবনের সব হিসাব ক্লাউডে সেভ রাখুন", "Save your studies, diary & life tracking in cloud"],
-  authSubSignup: ["একটি নতুন অ্যাকাউন্ট তৈরি করুন", "Create a new account"],
-  emailLabel: ["ইমেইল", "Email"], passLabel: ["পাসওয়ার্ড", "Password"], passPh: ["কমপক্ষে ৬ অক্ষর", "At least 6 characters"],
-  loginBtn: ["লগইন করুন", "Sign In"], signupBtn: ["নতুন অ্যাকাউন্ট খুলুন", "Create Account"],
-  noAcc: ["নতুন অ্যাকাউন্ট খুলতে চান?", "Don't have an account?"], haveAcc: ["আগেই অ্যাকাউন্ট আছে?", "Already have an account?"],
-  signUpLink: ["সাইন আপ করুন", "Sign Up"], loginLink: ["লগইন করুন", "Sign In"],
+  authSubLogin: ["আপনার পড়াশোনা ও ডায়েরি অ্যাক্সেস করতে লগইন করুন", "Sign in to access your study & personal hub"],
+  emailLabel: ["ইমেইল", "Email"], passLabel: ["পাসওয়ার্ড", "Password"], passPh: ["আপনার পাসওয়ার্ড লিখুন", "Enter your password"],
+  loginBtn: ["লগইন করুন", "Sign In"],
   forgotPass: ["পাসওয়ার্ড ভুলে গেছেন?", "Forgot password?"], orText: ["অথবা", "or"],
   offlineBtn: ["অফলাইন মোডে ব্যবহার করুন", "Use Offline Mode"],
   installApp: ["📲 অ্যাপ ইনস্টল করুন", "📲 Install App"], backupBtn: ["⬇️ ব্যাকআপ", "⬇️ Backup"], restoreBtn: ["⬆️ রিস্টোর", "⬆️ Restore"], logoutBtn: ["🚪 লগআউট", "🚪 Logout"],
@@ -131,13 +132,24 @@ const L = {
   savedBadge: ["সেভ হয়েছে ✓", "Saved ✓"], goalNotePh: ["আপনার জীবনের বড় লক্ষ্য বা পরিকল্পনা লিখুন... (অটো সেভ)", "Write your life goals and plans here... (auto-saved)"],
   calTitle: ["📅 Calendar Tracker", "📅 Calendar Tracker"], calSub: ["পরীক্ষার তারিখ, অ্যাসাইনমেন্ট ও রিমাইন্ডার", "Exam dates, assignments & reminders"],
   prevMonth: ["◀ আগের মাস", "◀ Prev"], nextMonth: ["পরের মাস ▶", "Next ▶"], calEvPh: ["ইভেন্ট / পরীক্ষার নাম", "Event / Exam Name"], saveEvBtn: ["এই তারিখে সেভ করুন", "Save on Date"],
+  profTitle: ["👤 আমার প্রোফাইল ও নিরাপত্তা", "👤 Profile & Security"], profSub: ["আপনার ব্যক্তিগত তথ্য এবং লগইন পাসওয়ার্ড পরিবর্তন করুন", "Update your personal profile and login password"],
+  changePhotoBtn: ["ছবি বদলান", "Change Photo"], removePhotoBtn: ["ছবি সরান", "Remove"],
+  editProfTitle: ["📝 প্রোফাইল তথ্য", "📝 Profile Details"], profNamePh: ["আপনার পুরো নাম", "Full Name"],
+  profDeptPh: ["বিভাগ ও বর্ষ (যেমন: Economics 2nd Year)", "Department & Year (e.g. Economics 2nd Year)"],
+  profCollegePh: ["কলেজ / বিশ্ববিদ্যালয়ের নাম", "College / University"], profPhonePh: ["মোবাইল নম্বর (ঐচ্ছিক)", "Phone (optional)"],
+  profBioPh: ["আপনার সম্পর্কে বা লক্ষ্য সম্পর্কে সংক্ষেপে লিখুন...", "Short bio or goal..."], saveProfBtn: ["প্রোফাইল সেভ করুন", "Save Profile"],
+  chgPassTitle: ["🔐 লগইন পাসওয়ার্ড পরিবর্তন করুন", "🔐 Change Login Password"],
+  curPassPh: ["বর্তমান পাসওয়ার্ড লিখুন", "Current Password"], newPassPh: ["নতুন পাসওয়ার্ড (৬+ অক্ষর)", "New Password (6+ chars)"],
+  confPassPh: ["নতুন পাসওয়ার্ড আবার লিখুন", "Confirm New Password"], chgPassBtn: ["পাসওয়ার্ড পরিবর্তন করুন", "Update Password"],
   trashTitle: ["🗑️ রিসাইকেল বিন (৩০ দিন)", "🗑️ Cloud Trash (30 Days)"], trashSub: ["ডিলিট করা ডেটা ৩০ দিন পর্যন্ত ক্লাউডে সেভ থাকে — এখান থেকে রিস্টোর করতে পারবেন", "Deleted data stays saved in cloud for 30 days — restore anytime"],
   bnavHome: ["হোম", "Home"], bnavHonors: ["অনার্স", "Honours"], bnavLinks: ["AI / সাইট", "AI / Links"], bnavRoutine: ["রুটিন", "Routine"], bnavMore: ["আরও", "More"],
-  drPrivate: ["প্রাইভেট ভল্ট", "Private Vault"], drCourses: ["অনলাইন কোর্স", "Online Courses"], drGoals: ["পার্সোনাল গোলস", "Personal Goals"],
-  drCalendar: ["ক্যালেন্ডার", "Calendar"], drTrash: ["Trash (৩০ দিন)", "Trash (30d)"], drBackup: ["ব্যাকআপ নিন", "Backup"], drRestore: ["রিস্টোর করুন", "Restore"],
+  drProfile: ["প্রোফাইল ও পাসওয়ার্ড", "Profile & Pass"], drPrivate: ["প্রাইভেট ভল্ট", "Private Vault"], drCourses: ["অনলাইন কোর্স", "Online Courses"],
+  drGoals: ["পার্সোনাল গোলস", "Personal Goals"], drCalendar: ["ক্যালেন্ডার", "Calendar"], drTrash: ["Trash (৩০ দিন)", "Trash (30d)"],
+  drBackup: ["ব্যাকআপ নিন", "Backup"], drRestore: ["রিস্টোর করুন", "Restore"],
   navHome: ["🏠 হোম ড্যাশবোর্ড", "🏠 Dashboard"], navHonors: ["🎓 অনার্স সাবজেক্ট", "🎓 Honours"], navCourses: ["💻 অনলাইন কোর্স", "💻 Courses"],
   navLinks: ["🤖 AI Tools ও সাইট", "🤖 AI Tools"], navRoutine: ["⏰ ডেইলি রুটিন", "⏰ Routine"],
-  navGoals: ["🎯 পার্সোনাল গোলস", "🎯 Goals"], navCalendar: ["📅 ক্যালেন্ডার", "📅 Calendar"], navPrivate: ["🔒 প্রাইভেট ভল্ট", "🔒 Private Vault"], navTrash: ["🗑️ Trash (৩০ দিন)", "🗑️ Trash (30d)"],
+  navGoals: ["🎯 পার্সোনাল গোলস", "🎯 Goals"], navCalendar: ["📅 ক্যালেন্ডার", "📅 Calendar"], navPrivate: ["🔒 প্রাইভেট ভল্ট", "🔒 Private Vault"],
+  navProfile: ["👤 প্রোফাইল ও নিরাপত্তা", "👤 Profile"], navTrash: ["🗑️ Trash (৩০ দিন)", "🗑️ Trash (30d)"],
   delBtn: ["মুছুন", "Delete"], doneBtn: ["✓ শেষ", "✓ Done"], openBtn: ["ওপেন করুন ↗", "Open ↗"], viewBtn: ["👁️ দেখুন", "👁️ View"], hideEyeBtn: ["🙈 লুকান", "🙈 Hide"],
   installHint: ['ব্রাউজার মেনু (⋮) থেকে "Install App" দিন।', 'Tap browser menu (⋮) -> "Install App".'],
   installStarted: ["অ্যাপ ইনস্টল শুরু হয়েছে 📲", "Installing app 📲"],
@@ -160,10 +172,6 @@ function applyLanguage() {
   document.getElementById('langToggleAuth').textContent = currentLang === 'bn' ? '🌐 EN' : '🌐 বাংলা';
   document.getElementById('mobileLangBtn').textContent = currentLang === 'bn' ? 'EN' : 'বাং';
   document.getElementById('langBtn').textContent = currentLang === 'bn' ? '🌐 English' : '🌐 বাংলা';
-  document.getElementById('authSubmitBtn').textContent = isSignupMode ? t('signupBtn') : t('loginBtn');
-  document.getElementById('authSwitchText').textContent = isSignupMode ? t('haveAcc') : t('noAcc');
-  document.getElementById('authSwitchLink').textContent = isSignupMode ? t('loginLink') : t('signUpLink');
-  document.getElementById('authSubtitle').textContent = isSignupMode ? t('authSubSignup') : t('authSubLogin');
   initHeader(); applyThemeIcons(document.body.classList.contains('dark')); buildNav(); renderAll();
 }
 
@@ -190,7 +198,12 @@ function loadCachedState() {
     const cached = localStorage.getItem('hub_cloud_cache');
     if (cached) {
       const p = JSON.parse(cached);
-      appState = { ...appState, ...p, links: Array.isArray(p.links) ? p.links : [...defaultLinks], trash: Array.isArray(p.trash) ? p.trash : [] };
+      appState = {
+        ...appState, ...p,
+        profile: { ...emptyProfile, ...(p.profile || {}) },
+        links: Array.isArray(p.links) ? p.links : [...defaultLinks],
+        trash: Array.isArray(p.trash) ? p.trash : []
+      };
     }
   } catch {}
 }
@@ -379,20 +392,17 @@ function renderTrash() {
   });
 }
 
-// --- AUTH ---
-function toggleAuthMode() { isSignupMode = !isSignupMode; document.getElementById('authError').textContent = ''; applyLanguage(); }
-
+// --- AUTH (LOGIN ONLY) ---
 async function handleAuth() {
   const errEl = document.getElementById('authError'); errEl.textContent = '';
   if (!auth) return errEl.textContent = 'Check internet or Firebase Config.';
   const email = document.getElementById('authEmail').value.trim(), pass = document.getElementById('authPass').value;
   if (!email || pass.length < 6) return errEl.textContent = currentLang === 'bn' ? 'সঠিক ইমেইল ও ৬+ অক্ষরের পাসওয়ার্ড দিন।' : 'Enter valid email & 6+ char password.';
   try {
-    if (isSignupMode) { await auth.createUserWithEmailAndPassword(email, pass); showToast(currentLang === 'bn' ? 'অ্যাকাউন্ট তৈরি হয়েছে!' : 'Account created!'); }
-    else { await auth.signInWithEmailAndPassword(email, pass); showToast(currentLang === 'bn' ? 'লগইন সফল!' : 'Signed in!'); }
+    await auth.signInWithEmailAndPassword(email, pass);
+    showToast(currentLang === 'bn' ? 'লগইন সফল!' : 'Signed in!');
   } catch (e) {
-    if (e.code === 'auth/email-already-in-use') errEl.textContent = currentLang === 'bn' ? 'এই ইমেইলে আগেই অ্যাকাউন্ট খোলা আছে।' : 'Email already in use.';
-    else if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found'].includes(e.code)) errEl.textContent = currentLang === 'bn' ? 'ইমেইল বা পাসওয়ার্ড ভুল।' : 'Invalid email or password.';
+    if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found'].includes(e.code)) errEl.textContent = currentLang === 'bn' ? 'ইমেইল বা পাসওয়ার্ড ভুল।' : 'Invalid email or password.';
     else errEl.textContent = e.message;
   }
 }
@@ -439,6 +449,97 @@ function logoutUser() {
   else if (auth) auth.signOut();
 }
 
+// --- PROFILE & PASSWORD CHANGE ---
+function renderProfile() {
+  const p = appState.profile || emptyProfile;
+  const emailText = (currentUser && currentUser.email) || localStorage.getItem('hub_last_email') || 'Offline Mode';
+  document.getElementById('profEmailText').textContent = emailText;
+  document.getElementById('profDisplayName').textContent = p.name || (currentLang === 'bn' ? 'আপনার নাম সেট করুন' : 'Set Your Name');
+  document.getElementById('profDisplayDept').textContent = [p.dept, p.college].filter(Boolean).join(' • ');
+
+  const av = document.getElementById('profAvatarPreview');
+  const remBtn = document.getElementById('profRemovePhotoBtn');
+  if (p.photo) {
+    av.innerHTML = `<img src="${p.photo}" alt="Profile" />`;
+    remBtn.style.display = 'inline-block';
+  } else {
+    av.textContent = p.name ? p.name.trim()[0].toUpperCase() : '👤';
+    remBtn.style.display = 'none';
+  }
+
+  if (document.activeElement.id !== 'profName') document.getElementById('profName').value = p.name || '';
+  if (document.activeElement.id !== 'profDept') document.getElementById('profDept').value = p.dept || '';
+  if (document.activeElement.id !== 'profCollege') document.getElementById('profCollege').value = p.college || '';
+  if (document.activeElement.id !== 'profPhone') document.getElementById('profPhone').value = p.phone || '';
+  if (document.activeElement.id !== 'profBio') document.getElementById('profBio').value = p.bio || '';
+}
+
+function saveProfile() {
+  appState.profile = {
+    ...(appState.profile || emptyProfile),
+    name: document.getElementById('profName').value.trim(),
+    dept: document.getElementById('profDept').value.trim(),
+    college: document.getElementById('profCollege').value.trim(),
+    phone: document.getElementById('profPhone').value.trim(),
+    bio: document.getElementById('profBio').value.trim()
+  };
+  saveState();
+  initHeader();
+  renderProfile();
+  showToast(t('savedMsg'));
+}
+
+function handleProfilePhoto(event) {
+  const file = event.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const max = 180;
+      let w = img.width, h = img.height;
+      if (w > h) { if (w > max) { h = Math.round(h * max / w); w = max; } }
+      else { if (h > max) { w = Math.round(w * max / h); h = max; } }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      appState.profile = { ...(appState.profile || emptyProfile), photo: canvas.toDataURL('image/jpeg', 0.72) };
+      saveState(); renderProfile(); showToast(t('savedMsg'));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeProfilePhoto() {
+  appState.profile = { ...(appState.profile || emptyProfile), photo: '' };
+  saveState(); renderProfile(); showToast(t('savedMsg'));
+}
+
+async function changeAccountPassword() {
+  if (isOfflineMode || !currentUser || !navigator.onLine) {
+    return showToast(currentLang === 'bn' ? 'পাসওয়ার্ড পরিবর্তন করতে ইন্টারনেট চালু ও লগইন থাকা লাগবে।' : 'Internet connection & sign-in required.', true);
+  }
+  const curPass = document.getElementById('curAccPass').value;
+  const newPass = document.getElementById('newAccPass').value;
+  const confPass = document.getElementById('confAccPass').value;
+  if (!curPass || newPass.length < 6) return showToast(currentLang === 'bn' ? 'নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন।' : 'New password must be 6+ chars.', true);
+  if (newPass !== confPass) return showToast(currentLang === 'bn' ? 'নতুন পাসওয়ার্ড দুটি মিলছে না!' : 'New passwords do not match!', true);
+
+  try {
+    const cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, curPass);
+    await currentUser.reauthenticateWithCredential(cred);
+    await currentUser.updatePassword(newPass);
+    ['curAccPass', 'newAccPass', 'confAccPass'].forEach(id => document.getElementById(id).value = '');
+    showToast(currentLang === 'bn' ? 'লগইন পাসওয়ার্ড পরিবর্তন হয়েছে ✓' : 'Password updated ✓');
+  } catch (e) {
+    if (['auth/wrong-password', 'auth/invalid-credential'].includes(e.code)) {
+      showToast(currentLang === 'bn' ? 'বর্তমান পাসওয়ার্ড ভুল হয়েছে!' : 'Current password is wrong!', true);
+    } else {
+      showToast(e.message, true);
+    }
+  }
+}
+
 // --- NAV & THEME ---
 function buildNav() {
   const desktop = document.getElementById('desktopNav'); desktop.innerHTML = '';
@@ -459,6 +560,7 @@ function switchTab(id) {
   buildNav(); window.scrollTo({ top: 0, behavior: 'smooth' });
   if (id === 'home') renderDashboard();
   if (id === 'private') renderPrivateLockState();
+  if (id === 'profile') renderProfile();
   if (id === 'trash') renderTrash();
 }
 
@@ -467,11 +569,12 @@ function closeMoreDrawer() { document.getElementById('moreDrawer').classList.rem
 
 function initHeader() {
   const h = new Date().getHours();
-  let bn = 'শুভ রাত্রি! 🌙', en = 'Good Night! 🌙';
-  if (h >= 5 && h < 12) { bn = 'শুভ সকাল! ☀️'; en = 'Good Morning! ☀️'; }
-  else if (h >= 12 && h < 17) { bn = 'শুভ দুপুর! 🌤️'; en = 'Good Afternoon! 🌤️'; }
-  else if (h >= 17 && h < 21) { bn = 'শুভ সন্ধ্যা! 🌆'; en = 'Good Evening! 🌆'; }
-  document.getElementById('greetingText').textContent = currentLang === 'bn' ? bn : en;
+  let bn = 'শুভ রাত্রি', en = 'Good Night';
+  if (h >= 5 && h < 12) { bn = 'শুভ সকাল'; en = 'Good Morning'; }
+  else if (h >= 12 && h < 17) { bn = 'শুভ দুপুর'; en = 'Good Afternoon'; }
+  else if (h >= 17 && h < 21) { bn = 'শুভ সন্ধ্যা'; en = 'Good Evening'; }
+  const firstName = (appState.profile && appState.profile.name) ? `, ${appState.profile.name.split(' ')[0]}` : '';
+  document.getElementById('greetingText').textContent = `${currentLang === 'bn' ? bn : en}${firstName}! 👋`;
   document.getElementById('todayText').textContent = new Date().toLocaleDateString(currentLang === 'bn' ? 'bn-BD' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 document.getElementById('moneyDate').value = getTodayStr();
@@ -973,8 +1076,9 @@ function renderDashboard() {
 
 function renderAll() {
   cleanupExpiredTrash();
+  initHeader();
   renderHonors(); renderCompletedHonors(); renderCourses(); renderLinks();
-  renderRoutine(); renderGoals(); renderCalendar(); renderDashboard();
+  renderRoutine(); renderGoals(); renderCalendar(); renderDashboard(); renderProfile();
   if (activeTab === 'private') renderPrivateLockState();
   if (activeTab === 'trash') renderTrash();
 }
@@ -999,7 +1103,7 @@ function importBackup(event) {
   reader.readAsText(file);
 }
 
-// --- BOOT AT VERY END (AFTER ALL VARIABLES & FUNCTIONS ARE READY) ---
+// --- BOOT ---
 applyLanguage();
 
 if (auth) {
@@ -1019,6 +1123,7 @@ if (auth) {
         if (doc.exists && !doc.metadata.fromCache) {
           const d = doc.data();
           appState = {
+            profile: { ...emptyProfile, ...(d.profile || {}) },
             honors: d.honors || [], completedHonors: d.completedHonors || [], courses: d.courses || [],
             links: Array.isArray(d.links) ? d.links : [...defaultLinks], diary: d.diary || [],
             money: d.money || [], privateItems: d.privateItems || [], pin: d.pin || '',
@@ -1048,10 +1153,10 @@ if (auth) {
   const lastUid = localStorage.getItem('hub_last_uid'), lastEmail = localStorage.getItem('hub_last_email');
   if (lastUid) {
     loadCachedState(); showAppUI(lastEmail || 'My Account');
-    setSyncStatus(navigator.onLine ? '🔄 সিঙ্ক...' : '📴 Offline', navigator.onLine ? '#38bdf8' : '#fbbf24');
+    setSyncStatus(navigator.onLine ? '🔄 Syncing...' : '📴 Offline', navigator.onLine ? '#38bdf8' : '#fbbf24');
     setTimeout(() => {
       const sb = document.getElementById('mobileSyncBadge');
-      if (sb && sb.textContent.includes('🔄')) setSyncStatus(navigator.onLine ? '☁️ সংযুক্ত' : '📴 Offline', navigator.onLine ? '#4ade80' : '#fbbf24');
+      if (sb && sb.textContent.includes('🔄')) setSyncStatus(navigator.onLine ? '☁️ Connected' : '📴 Offline', navigator.onLine ? '#4ade80' : '#fbbf24');
     }, 4500);
   }
 })();

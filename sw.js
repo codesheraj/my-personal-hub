@@ -1,5 +1,5 @@
-const CACHE_NAME = 'my-hub-v12';
-const APP_SHELL = ['./', './index.html', './style.css?v=12', './app.js?v=12', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'my-hub-v13';
+const APP_SHELL = ['./', './index.html', './style.css?v=13', './app.js?v=13', './manifest.json', './icon.svg'];
 const EXTERNAL_SDK = [
   'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js',

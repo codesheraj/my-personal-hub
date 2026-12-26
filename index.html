@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 
-  <link rel="stylesheet" href="style.css?v=12" />
+  <link rel="stylesheet" href="style.css?v=13" />
 </head>
 <body>
 
@@ -43,7 +43,7 @@
     </div>
   </div>
 
-  <!-- AUTH SCREEN -->
+  <!-- AUTH SCREEN (LOGIN ONLY - SIGNUP REMOVED) -->
   <div id="authScreen" class="auth-screen">
     <div class="auth-box">
       <div style="display:flex; justify-content:flex-end; margin-bottom:0.4rem;">
@@ -51,7 +51,7 @@
       </div>
       <div class="auth-logo">📚</div>
       <h1>My Personal Hub</h1>
-      <p class="sub" id="authSubtitle" data-i18n="authSubLogin">আপনার পড়াশোনা ও জীবনের সব হিসাব ক্লাউডে সেভ রাখুন</p>
+      <p class="sub" id="authSubtitle" data-i18n="authSubLogin">আপনার ব্যক্তিগত পড়াশোনা ও ডায়েরি অ্যাক্সেস করতে লগইন করুন</p>
       <div id="setupBanner" class="setup-alert" style="display:none;">⚠️ Firebase Config missing.</div>
       <div class="input-group">
         <label data-i18n="emailLabel">ইমেইল</label>
@@ -59,16 +59,12 @@
       </div>
       <div class="input-group">
         <label data-i18n="passLabel">পাসওয়ার্ড</label>
-        <input type="password" id="authPass" data-i18n-ph="passPh" placeholder="কমপক্ষে ৬ অক্ষর" />
+        <input type="password" id="authPass" data-i18n-ph="passPh" placeholder="আপনার পাসওয়ার্ড লিখুন" />
       </div>
       <div class="auth-error" id="authError"></div>
-      <button class="btn btn-primary-grad" style="width:100%;" id="authSubmitBtn" onclick="handleAuth()">লগইন করুন</button>
-      <div class="auth-switch">
-        <span id="authSwitchText">নতুন অ্যাকাউন্ট খুলতে চান?</span>
-        <a onclick="toggleAuthMode()" id="authSwitchLink">সাইন আপ করুন</a>
-      </div>
-      <div class="auth-switch" style="margin-top:0.45rem;">
-        <a onclick="resetPassword()" style="font-size:0.82rem; color:var(--muted);" data-i18n="forgotPass">পাসওয়ার্ড ভুলে গেছেন?</a>
+      <button class="btn btn-primary-grad" style="width:100%;" id="authSubmitBtn" onclick="handleAuth()" data-i18n="loginBtn">লগইন করুন</button>
+      <div class="auth-switch" style="margin-top:0.75rem;">
+        <a onclick="resetPassword()" style="font-size:0.84rem; color:var(--muted);" data-i18n="forgotPass">পাসওয়ার্ড ভুলে গেছেন?</a>
       </div>
       <div class="auth-divider"><span data-i18n="orText">অথবা</span></div>
       <button class="btn btn-outline" style="width:100%;" onclick="startOfflineMode()" data-i18n="offlineBtn">অফলাইন মোডে ব্যবহার করুন</button>
@@ -460,7 +456,54 @@
         </div>
       </section>
 
-      <!-- 9. TRASH -->
+      <!-- 9. PROFILE & PASSWORD CHANGE -->
+      <section id="tab-profile" class="tab-section">
+        <div class="page-title">
+          <div><h2 data-i18n="profTitle">👤 আমার প্রোফাইল ও নিরাপত্তা</h2><p class="page-sub" data-i18n="profSub">আপনার ব্যক্তিগত তথ্য এবং লগইন পাসওয়ার্ড পরিবর্তন করুন</p></div>
+        </div>
+
+        <div class="card profile-header-card">
+          <div class="profile-avatar" id="profAvatarPreview">👤</div>
+          <div style="flex:1; min-width:190px;">
+            <h3 id="profDisplayName" style="margin-bottom:0.2rem;">আপনার নাম</h3>
+            <p id="profEmailText" style="font-size:0.84rem; color:var(--muted); margin-bottom:0.2rem;"></p>
+            <p id="profDisplayDept" style="font-size:0.84rem; color:var(--primary); font-weight:600;"></p>
+            <div style="display:flex; gap:0.45rem; flex-wrap:wrap; margin-top:0.65rem;">
+              <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+                📷 <span data-i18n="changePhotoBtn">ছবি বদলান</span>
+                <input type="file" accept="image/*" style="display:none;" onchange="handleProfilePhoto(event)" />
+              </label>
+              <button class="btn btn-danger btn-sm" id="profRemovePhotoBtn" style="display:none;" onclick="removeProfilePhoto()" data-i18n="removePhotoBtn">ছবি সরান</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card compact-card">
+          <h3 data-i18n="editProfTitle">📝 প্রোফাইল তথ্য</h3>
+          <div class="form-grid compact-grid">
+            <input type="text" id="profName" data-i18n-ph="profNamePh" placeholder="আপনার পুরো নাম" />
+            <input type="text" id="profDept" data-i18n-ph="profDeptPh" placeholder="বিভাগ ও বর্ষ (যেমন: Economics 2nd Year)" />
+            <input type="text" id="profCollege" data-i18n-ph="profCollegePh" placeholder="কলেজ / বিশ্ববিদ্যালয়ের নাম" />
+            <input type="text" id="profPhone" data-i18n-ph="profPhonePh" placeholder="মোবাইল নম্বর (ঐচ্ছিক)" />
+          </div>
+          <textarea id="profBio" style="min-height:80px; margin-bottom:0.75rem;" data-i18n-ph="profBioPh" placeholder="আপনার সম্পর্কে বা লক্ষ্য সম্পর্কে সংক্ষেপে লিখুন..."></textarea>
+          <button class="btn btn-primary-grad btn-sm" onclick="saveProfile()" data-i18n="saveProfBtn">প্রোফাইল সেভ করুন</button>
+        </div>
+
+        <div class="card compact-card">
+          <h3 data-i18n="chgPassTitle">🔐 লগইন পাসওয়ার্ড পরিবর্তন করুন</h3>
+          <div class="course-compact-form">
+            <input type="password" id="curAccPass" data-i18n-ph="curPassPh" placeholder="বর্তমান পাসওয়ার্ড লিখুন" />
+            <div class="two-col-mini">
+              <input type="password" id="newAccPass" data-i18n-ph="newPassPh" placeholder="নতুন পাসওয়ার্ড (৬+ অক্ষর)" />
+              <input type="password" id="confAccPass" data-i18n-ph="confPassPh" placeholder="নতুন পাসওয়ার্ড আবার লিখুন" />
+            </div>
+            <button class="btn btn-primary-grad btn-sm" onclick="changeAccountPassword()" data-i18n="chgPassBtn">পাসওয়ার্ড পরিবর্তন করুন</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. TRASH -->
       <section id="tab-trash" class="tab-section">
         <div class="page-title">
           <div><h2 data-i18n="trashTitle">🗑️ রিসাইকেল বিন (৩০ দিন)</h2><p class="page-sub" data-i18n="trashSub">ডিলিট করা ডেটা ৩০ দিন পর্যন্ত ক্লাউডে সেভ থাকে — এখান থেকে রিস্টোর করতে পারবেন</p></div>
@@ -489,13 +532,14 @@
       <button class="btn btn-outline btn-sm" onclick="closeMoreDrawer()" data-i18n="closeBtn">বন্ধ ✕</button>
     </div>
     <div class="drawer-grid">
+      <button class="drawer-item" onclick="switchTab('profile'); closeMoreDrawer();"><span>👤</span><span data-i18n="drProfile">প্রোফাইল ও পাসওয়ার্ড</span></button>
       <button class="drawer-item" onclick="switchTab('private'); closeMoreDrawer();"><span>🔒</span><span data-i18n="drPrivate">প্রাইভেট ভল্ট</span></button>
       <button class="drawer-item" onclick="switchTab('courses'); closeMoreDrawer();"><span>💻</span><span data-i18n="drCourses">অনলাইন কোর্স</span></button>
       <button class="drawer-item" onclick="switchTab('goals'); closeMoreDrawer();"><span>🎯</span><span data-i18n="drGoals">পার্সোনাল গোলস</span></button>
       <button class="drawer-item" onclick="switchTab('calendar'); closeMoreDrawer();"><span>📅</span><span data-i18n="drCalendar">ক্যালেন্ডার</span></button>
       <button class="drawer-item" onclick="switchTab('trash'); closeMoreDrawer();"><span>🗑️</span><span data-i18n="drTrash">Trash (৩০ দিন)</span></button>
       <button class="drawer-item" onclick="exportBackup(); closeMoreDrawer();"><span>⬇️</span><span data-i18n="drBackup">ব্যাকআপ নিন</span></button>
-      <label class="drawer-item" style="cursor:pointer; grid-column:span 2;">
+      <label class="drawer-item" style="cursor:pointer;">
         <span>⬆️</span><span data-i18n="drRestore">রিস্টোর করুন</span>
         <input type="file" accept=".json" style="display:none;" onchange="importBackup(event); closeMoreDrawer();" />
       </label>
@@ -503,10 +547,10 @@
     <button class="btn btn-danger" style="width:100%; margin-top:0.85rem;" onclick="closeMoreDrawer(); logoutUser();" data-i18n="logoutBtn">🚪 লগআউট</button>
   </div>
 
-  <!-- Firebase SDKs at bottom for instant mobile load -->
+  <!-- Firebase SDKs -->
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
